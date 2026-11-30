@@ -316,7 +316,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   </main>
 
   <footer class="composer">
-    <div class="logline"><span class="badge local" id="logBadge">로컬</span><span class="txt" id="logText">“3분 타이머”처럼 말하거나 입력하세요</span></div>
+    <div class="logline"><span class="badge local" id="logBadge">로컬 해석</span><span class="txt" id="logText">“3분 타이머”처럼 말하거나 입력하세요</span></div>
     <form class="inputbar" id="sayForm" autocomplete="off">
       <button type="button" class="mic" id="micBtn" aria-pressed="false" aria-label="음성으로 말하기">
         <svg class="ico" viewBox="0 0 24 24" id="micIcon"><path d="M12 3.6a2.9 2.9 0 0 1 2.9 2.9v5a2.9 2.9 0 0 1-5.8 0v-5A2.9 2.9 0 0 1 12 3.6z"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0M12 17.8V21"/></svg>
@@ -870,7 +870,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   function stopAlarmListen() { if (recMode === 'alarm') stopRec(); }
 
   /* ── 로그 ────────────────────────────────────────────── */
-  const BADGE = { llm: 'LLM', local: '로컬' };
+  const BADGE = { llm: 'LLM 해석', local: '로컬 해석' };
   function logLine(msg, source, note) {
     const src = source === 'llm' ? 'llm' : 'local';
     el.logBadge.textContent = BADGE[src];
@@ -987,7 +987,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     }
 
     if (llmOn()) {
-      el.logBadge.textContent = 'LLM';
+      el.logBadge.textContent = 'LLM 해석';
       el.logBadge.className = 'badge llm';
       el.logText.textContent = '해석 중… ' + heardQuote(t).replace(' → ', '');
       try {

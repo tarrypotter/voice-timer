@@ -4,7 +4,7 @@
    - 나머지 같은 출처 파일은 캐시 우선
    - LLM API(다른 출처) 요청은 건드리지 않고 그대로 통과
    버전 키를 올리면 이전 캐시는 activate에서 지운다. */
-const VERSION = 'voice-timer-v4';
+const VERSION = 'voice-timer-v5';
 const SHELL = [
   './',
   './index.html',
