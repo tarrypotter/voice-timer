@@ -211,8 +211,8 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
 .kstate .ok{color:var(--mint)}
 .tog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #16202A}
 .tog:last-of-type{border-bottom:0}
-.tog .lab{font-size:13.5px;font-weight:600;color:var(--ink2)}
-.tog .sub{font-size:11px;color:var(--muted2);margin-top:2px}
+.tog .lab{display:block;font-size:13.5px;font-weight:600;color:var(--ink2)}
+.tog .sub{display:block;font-size:11px;color:var(--muted2);margin-top:2px;line-height:1.45}
 .sw{position:relative;width:46px;height:27px;flex:0 0 auto}
 .sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0}
 .sw span{position:absolute;inset:0;border-radius:99px;background:#243039;transition:.2s;pointer-events:none}
@@ -303,7 +303,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
         <div class="sw-time" id="swTime">00:00<small>.00</small></div>
         <div class="sw-sub" id="swSub">구간 0개</div>
         <div class="controls">
-          <button class="btn primary grow" id="swMain"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5.5l11 6.5-11 6.5z"/></svg><span id="swMainLab">시작</span></button>
+          <button class="btn primary grow" id="swMain"><svg class="ico" viewBox="0 0 24 24" id="swMainIco"><path d="M8 5.5l11 6.5-11 6.5z"/></svg><span id="swMainLab">시작</span></button>
           <button class="btn" id="swLap"><svg class="ico" viewBox="0 0 24 24"><path d="M6 4v16M6 5h12l-2.4 3.6L18 12H6"/></svg>랩</button>
           <button class="btn ghost" id="swReset"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button>
         </div>
@@ -447,7 +447,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     tMainIco: $('#tMainIco'), tAdd: $('#tAdd'), tCancel: $('#tCancel'),
     wakePill: $('#wakePill'), alarmPill: $('#alarmPill'), llmHint: $('#llmHint'),
     swTime: $('#swTime'), swSub: $('#swSub'), swMain: $('#swMain'), swMainLab: $('#swMainLab'),
-    swLap: $('#swLap'), swReset: $('#swReset'), laps: $('#laps'),
+    swLap: $('#swLap'), swReset: $('#swReset'), swMainIco: $('#swMainIco'), laps: $('#laps'),
     logBadge: $('#logBadge'), logText: $('#logText'), sayForm: $('#sayForm'), sayInput: $('#sayInput'),
     micBtn: $('#micBtn'), voiceBtn: $('#voiceBtn'), setBtn: $('#setBtn'), setDot: $('#setDot'),
     alarm: $('#alarmOverlay'), alarmLabel: $('#alarmLabel'), listenText: $('#listenText'),
@@ -502,7 +502,8 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     st.timer = { status: 'running', durationMs: ms, endAt: Date.now() + ms, remainingMs: ms, label: label || '' };
     st.alarm = { active: false, at: 0, label: '' };
     hideAlarm();
-    save(); paint(); ensureFrame(); refreshWake(); askNotify();
+    save(); setTab('timer');
+    paint(); ensureFrame(); refreshWake(); askNotify();
   }
   function pauseTimer() {
     if (st.timer.status !== 'running') return;
@@ -530,8 +531,9 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   function fireTimer() {
     if (st.timer.status !== 'running') return;
     const label = st.timer.label || '';
+    const dur = st.timer.durationMs || 0;
     st.timer = { status: 'idle', durationMs: 0, endAt: 0, remainingMs: 0, label: '' };
-    st.alarm = { active: true, at: Date.now(), label: label };
+    st.alarm = { active: true, at: Date.now(), label: label, durationMs: dur };
     save(); paint();
     showAlarm();
     startAlarmSound();
@@ -605,6 +607,8 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     const sw = swText(swElapsed());
     el.swTime.innerHTML = sw.main + '<small>' + sw.cs + '</small>';
     el.swMainLab.textContent = st.sw.running ? '정지' : (st.sw.elapsedMs ? '재개' : '시작');
+    const swPath = el.swMainIco && el.swMainIco.firstElementChild;
+    if (swPath) swPath.setAttribute('d', st.sw.running ? 'M9 5.5v13M15 5.5v13' : 'M8 5.5l11 6.5-11 6.5z');
     el.swSub.textContent = st.sw.laps.length ? '구간 ' + st.sw.laps.length + '개' : (st.sw.running ? '돌아가는 중' : '시작 전');
 
     const lapKey = st.sw.laps.length + ':' + (st.sw.laps.length ? st.sw.laps[st.sw.laps.length - 1].total : 0);
@@ -752,7 +756,10 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   /* ── 알람 화면 ───────────────────────────────────────── */
   function showAlarm() {
     el.alarm.hidden = false;
-    el.alarmLabel.textContent = st.alarm.label || '타이머';
+    const bits = [];
+    if (st.alarm.label) bits.push(st.alarm.label);
+    if (st.alarm.durationMs) bits.push(VTNLU.fmtKo(st.alarm.durationMs) + ' 타이머');
+    el.alarmLabel.textContent = bits.join(' · ') || '타이머';
     setListenText(st.settings.autoMic ? '마이크 대기 중 · “알았어”라고 해도 꺼져요' : '마이크 대기가 꺼져 있어요 · 버튼으로 꺼 주세요');
   }
   function hideAlarm() { el.alarm.hidden = true; stopAlarmListen(); }
@@ -982,8 +989,8 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
         runIntent(intent, 'llm', t);
         return;
       } catch (err) {
-        const note = err.status === 401 || err.status === 403 ? '키 거부(' + err.status + ') → 로컬' :
-          (err.name === 'AbortError' ? '시간 초과 → 로컬' : '연결 실패 → 로컬');
+        const note = (err.status === 401 || err.status === 403) ? '키 거부(' + err.status + ') → 로컬' :
+          (err.name === 'AbortError' ? '시간 초과 → 로컬' : 'LLM 실패(' + (err.name || 'network') + ') → 로컬');
         runIntent(Object.assign({}, local, { note: note }), 'local', t);
         return;
       }
