@@ -104,6 +104,8 @@ t('파스타 취소', '파스타 취소', run, { kind: 'timer.cancel', label: '�
 t('파스타 멈춰', '파스타 멈춰', run, { kind: 'timer.pause', label: '파스타' });
 t('라면 1분 추가', '라면 1분 추가', run, { kind: 'timer.add', durationSec: 60, label: '라면' });
 t('군더더기 1분 더', '1분 더', run, { kind: 'timer.add', durationSec: 60, label: '' });
+t('이름만 말함', '계란 반숙으로 삶아줘', idle, { kind: 'timer.needDuration', label: '계란반숙' });
+t('그냥 해줘', '그거 그냥 해줘', idle, { kind: 'unknown' });
 
 /* ── 표기 ────────────────────────────────────────────────── */
 function eq(label, got, want) {
