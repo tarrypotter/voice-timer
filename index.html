@@ -29,6 +29,7 @@
   --ease:cubic-bezier(.22,1,.36,1);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{position:fixed;inset:0;background:#000;font-family:var(--sans);color:var(--ink);line-height:1.5;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -390,6 +391,14 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
 <script>
 (function () {
   'use strict';
+  /* 런타임 오류 수집(검증·문의용). 화면에는 영향 없음 */
+  window.__VT_ERRORS = [];
+  window.addEventListener('error', function (e) {
+    try { window.__VT_ERRORS.push(String((e && e.message) || (e && e.error) || 'error')); } catch (_) { }
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    try { window.__VT_ERRORS.push('rejection: ' + String((e && e.reason && e.reason.message) || (e && e.reason) || '')); } catch (_) { }
+  });
   const $ = (s, r) => (r || document).querySelector(s);
   const LS_STATE = 'vt.state.v1', LS_KEYS = 'vt.keys.v1';
   const C = 2 * Math.PI * 116;
