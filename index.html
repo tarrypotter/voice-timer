@@ -362,8 +362,10 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
       </div>
       <div class="krow">
         <input id="modelInput" type="text" autocomplete="off" spellcheck="false" placeholder="모델">
+        <button id="keyTest" type="button">키 확인</button>
       </div>
       <div class="kstate" id="keyState"></div>
+      <p class="hint" id="testState" hidden></p>
       <p class="hint">키는 이 브라우저의 localStorage에만 저장되고, 해석할 문장과 함께 해당 AI 회사로만 전송돼요. 이 사이트 서버로는 가지 않아요.</p>
     </div>
 
@@ -454,6 +456,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     dismissBtn: $('#dismissBtn'), snoozeBtn: $('#snoozeBtn'),
     sheetWrap: $('#sheetWrap'), sheetBg: $('#sheetBg'), provSeg: $('#provSeg'), provHint: $('#provHint'),
     keyBlock: $('#keyBlock'), keyInput: $('#keyInput'), keySave: $('#keySave'), keyState: $('#keyState'),
+    keyTest: $('#keyTest'), testState: $('#testState'),
     modelInput: $('#modelInput'), tgVoice: $('#tgVoice'), tgWake: $('#tgWake'), tgNotify: $('#tgNotify'), tgMic: $('#tgMic')
   };
 
@@ -1131,6 +1134,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     const b = e.target.closest('button[data-prov]');
     if (!b) return;
     st.settings.provider = b.dataset.prov;
+    el.testState.hidden = true;
     save(); syncSettings();
   };
   el.keySave.onclick = () => {
@@ -1145,6 +1149,43 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     save(); syncSettings();
     logLine(p === 'gemini' ? 'Gemini 키 저장 · LLM 해석 켜짐' : 'OpenAI 키 저장 · LLM 해석 켜짐', 'local');
   };
+  function testStateMsg(txt, kind) {
+    const p = el.testState;
+    p.hidden = false;
+    p.textContent = txt;
+    p.style.color = kind === 'ok' ? 'var(--mint)' : (kind === 'bad' ? 'var(--red)' : 'var(--muted2)');
+  }
+  el.keyTest.onclick = async () => {
+    const p = st.settings.provider;
+    if (p !== 'openai' && p !== 'gemini') return;
+    const key = keys[p];
+    if (!key) { testStateMsg('먼저 키를 저장해 주세요', 'bad'); return; }
+    testStateMsg('확인 중…', 'muted');
+    const url = p === 'gemini'
+      ? 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(key)
+      : 'https://api.openai.com/v1/models';
+    const opt = p === 'gemini' ? { method: 'GET' } : { method: 'GET', headers: { 'Authorization': 'Bearer ' + key } };
+    const ctrl = new AbortController();
+    const to = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const res = await fetch(url, Object.assign({ signal: ctrl.signal }, opt));
+      clearTimeout(to);
+      if (res.ok) {
+        const j = await res.json().catch(() => ({}));
+        const n = j && j.data ? j.data.length : (j && j.models ? j.models.length : 0);
+        testStateMsg('연결됨 · 키 확인' + (n ? ' (' + n + '개 모델)' : ''), 'ok');
+      } else if (res.status === 401 || res.status === 403) {
+        testStateMsg('키가 거부됐어요 (' + res.status + ')', 'bad');
+      } else {
+        testStateMsg('응답 ' + res.status + ' · 키를 다시 확인해 주세요', 'bad');
+      }
+    } catch (err) {
+      clearTimeout(to);
+      window.__VT_LAST_ERR = { name: err.name, message: String(err.message || ''), status: 0 };
+      testStateMsg(err.name === 'AbortError' ? '응답이 없어요 (시간 초과)' : '연결 실패 · ' + (err.name || 'network') + ' ' + (err.message || ''), 'bad');
+    }
+  };
+
   el.keyState.onclick = e => {
     if (!e.target || e.target.id !== 'keyDel') return;
     const p = st.settings.provider;
