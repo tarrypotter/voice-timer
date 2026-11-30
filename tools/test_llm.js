@@ -61,6 +61,8 @@ eq('스톱워치', L.toIntent({ action: 'start_stopwatch' }, ctx).kind, 'stopwat
 eq('스톱워치 정지', L.toIntent({ action: 'pause_stopwatch' }, ctx).kind, 'stopwatch.pause');
 eq('랩', L.toIntent({ action: 'lap_stopwatch' }, ctx).kind, 'stopwatch.lap');
 eq('초기화', L.toIntent({ action: 'reset_stopwatch' }, ctx).kind, 'stopwatch.reset');
+eq('요리 시작', L.toIntent({ action: 'cook_start' }, ctx).kind, 'cook.start');
+eq('요리 끝', L.toIntent({ action: 'cook_stop' }, ctx).kind, 'cook.stop');
 eq('모르는 액션', L.toIntent({ action: 'run_code' }, ctx).kind, 'unknown');
 eq('액션 없음', L.toIntent({}, ctx).kind, 'unknown');
 eq('unknown reply', L.toIntent({ action: 'unknown', reply: '몇 분?' }, ctx).say, '몇 분?');

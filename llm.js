@@ -10,14 +10,19 @@
   'use strict';
 
   const PROVIDERS = {
+    free: { label: '무료 LLM', model: 'openai', keyHint: '' },
     openai: { label: 'OpenAI', model: 'gpt-4o-mini', keyHint: 'sk-...' },
     gemini: { label: 'Gemini', model: 'gemini-2.0-flash', keyHint: 'AIza...' }
   };
+
+  /* 키·가입 없이 브라우저에서 바로 부를 수 있는 무료 OpenAI 호환 엔드포인트 */
+  const FREE_URL = 'https://text.pollinations.ai/openai';
 
   /* 허용 액션 — 이 밖의 값은 unknown으로 떨어뜨린다 */
   const ACTIONS = [
     'start_timer', 'pause_timer', 'resume_timer', 'reset_timer', 'cancel_timer',
     'dismiss_alarm', 'start_stopwatch', 'pause_stopwatch', 'lap_stopwatch', 'reset_stopwatch',
+    'cook_start', 'cook_stop',
     'unknown'
   ];
 
@@ -29,6 +34,7 @@
     else if (c.timer === 'paused') bits.push('타이머가 일시정지 상태');
     if (c.stopwatch === 'running') bits.push('스톱워치가 ' + (c.swElapsed || '?') + '에서 돌아가는 중');
     else if (c.stopwatch === 'paused') bits.push('스톱워치는 멈춰 있음');
+    if (c.cook) bits.push('요리 모드(핸즈프리 음성 대기)가 켜져 있음');
     return bits.length ? bits.join(', ') : '아무것도 안 돌아가는 중';
   }
 
@@ -41,6 +47,7 @@
       '{"action":"pause_timer"} {"action":"resume_timer"} {"action":"reset_timer"} {"action":"cancel_timer"}',
       '{"action":"dismiss_alarm"} {"action":"start_stopwatch"} {"action":"pause_stopwatch"}',
       '{"action":"lap_stopwatch"} {"action":"reset_stopwatch"}',
+      '{"action":"cook_start"} {"action":"cook_stop"}',
       '{"action":"unknown","reply":"짧은 한국어 안내"}',
       '규칙:',
       '- start_timer의 seconds는 초 단위 정수. 시간·분·초를 모두 초로 환산한다.',
@@ -49,14 +56,17 @@
       '- 24시간(86400초)을 넘으면 unknown.',
       '- 알람이 울리는 중이면 "알았어/그만/시끄러워/꺼/오케이" 같은 말은 dismiss_alarm이다.',
       '- 타이머를 멈추라는 말은 pause_timer, 이어서 하라는 말은 resume_timer, 없애라는 말은 cancel_timer.',
-      '- label은 사용자가 부른 대상만 짧게(예: 라면, 운동, 빨래). 없으면 빈 문자열.',
+      '- "요리 끝", "음성 대기 종료", "그만 듣기" 처럼 핸즈프리 요리 모드를 끝내라는 말은 cook_stop.',
+      '- "요리 시작", "요리 모드 켜" 처럼 핸즈프리 요리 모드를 시작하라는 말은 cook_start.',
+      '- label은 사용자가 부른 음식·작업 이름만 짧게(예: 라면, 파스타, 계란). "이거/그거/좀/거/것" 같은 군더더기는 버린다. 없으면 빈 문자열.',
+      '- "파스타 이거 7분 맞춰줘" → {"action":"start_timer","seconds":420,"label":"파스타"}',
       '- 지금 상태: ' + stateLine(ctx),
       '- 확실하지 않으면 unknown.'
     ].join('\n');
   }
 
   function buildRequest(provider, model, key, text, ctx) {
-    const p = provider === 'gemini' ? 'gemini' : 'openai';
+    const p = (provider === 'gemini' || provider === 'openai' || provider === 'free') ? provider : 'openai';
     const m = (model || '').trim() || PROVIDERS[p].model;
     const prompt = systemPrompt(ctx);
     if (p === 'gemini') {
@@ -69,6 +79,22 @@
           systemInstruction: { parts: [{ text: prompt }] },
           contents: [{ role: 'user', parts: [{ text: String(text) }] }],
           generationConfig: { temperature: 0, responseMimeType: 'application/json' }
+        }
+      };
+    }
+    if (p === 'free') {
+      /* Pollinations: 키 없이 CORS로 호출. 모델명은 'openai' 등 공개 모델 슬러그 */
+      return {
+        provider: p,
+        url: FREE_URL,
+        headers: { 'Content-Type': 'application/json' },
+        body: {
+          model: m,
+          temperature: 0,
+          messages: [
+            { role: 'system', content: prompt },
+            { role: 'user', content: String(text) }
+          ]
         }
       };
     }
@@ -155,7 +181,9 @@
       start_stopwatch: ['stopwatch.start', '스톱워치 시작', '스톱워치 시작할게요'],
       pause_stopwatch: ['stopwatch.pause', '스톱워치 정지', '스톱워치 멈췄어요'],
       lap_stopwatch: ['stopwatch.lap', '스톱워치 구간 기록', '구간 기록했어요'],
-      reset_stopwatch: ['stopwatch.reset', '스톱워치 초기화', '스톱워치를 초기화했어요']
+      reset_stopwatch: ['stopwatch.reset', '스톱워치 초기화', '스톱워치를 초기화했어요'],
+      cook_start: ['cook.start', '요리 모드 시작', '요리 모드 시작할게요'],
+      cook_stop: ['cook.stop', '요리 모드 끔', '요리 모드를 껐어요']
     };
     const m = map[action];
     if (!m) return { kind: 'unknown', source: 'llm', log: '알 수 없는 액션', say: '무슨 말인지 못 알아들었어요' };

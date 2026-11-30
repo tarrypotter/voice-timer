@@ -142,6 +142,8 @@
     resume: /재개|계속|이어서|이어|다시|다시시작|다시켜|돌려/,
     status: /남았|남은|얼마|언제|상태|몇분|몇초|보여|남은시간/,
     add: /더|추가|늘려|연장|더해/,
+    cookStop: /요리끝|요리종료|요리그만|요리모드꺼|요리모드끄|요리모드종료|요리모드해제|요리모드오프|음성대기종료|음성대기꺼|음성대기끄|음성대기해제|음성대기오프|듣기종료|듣기꺼|듣기끄|그만듣|마이크꺼|마이크끄|핸즈프리꺼|핸즈프리끄|핸즈프리종료/,
+    cookStart: /요리시작|요리모드시작|요리모드켜|요리모드온|핸즈프리시작|핸즈프리켜|핸즈프리온/,
     help: /도움|뭐할수|사용법|예시|어떻게|기능|뭐가돼|뭐돼/
   };
 
@@ -165,6 +167,30 @@
     return s.replace(/스톱워치|스탑워치|초시계|스톱와치|스톱워츠/g, '');
   }
 
+  /* ── 음식·작업 이름(label) 뽑기 ─────────────────────────── */
+  /* "파스타이거7분맞춰줘" → "파스타"  (지시어·군더더기·서술부 제거) */
+  const LABEL_STOP = [
+    '남은시간', '카운트다운', '스톱워치', '스탑워치', '초시계',
+    '타이머로', '타이머', '알람', '알려줘', '알려', '맞춰줘', '맞춰줘서', '맞춰',
+    '시작할게', '시작', '재개', '계속', '취소', '멈춰줘', '멈춰', '정지', '그만', '꺼줘',
+    '이거', '그거', '저거', '이것', '그것', '한번', '해줘', '해주세요', '주세요', '줘',
+    '좀', '쫌', '새로', '뒤에', '후에', '남았어', '남았', '남은', '정도', '만큼',
+    '동안', '그리고', '다음', '추가', '늘려', '연장', '더해', '이어서', '이어', '다시', '으로'
+  ];
+  const LABEL_TAIL = /(으로|로|를|을|은|는|이|가|에|서|쯤|정도|만큼|좀|더|요|용)$/;
+
+  function extractLabel(s, parts) {
+    let t = String(s || '');
+    (parts || []).forEach(p => { if (p.src) t = t.split(p.src).join(''); });
+    t = t.replace(/스톱워치|스탑워치|초시계/g, '');
+    LABEL_STOP.forEach(w => { t = t.split(w).join(''); });
+    t = t.replace(/[0-9.]+/g, '');
+    for (let i = 0; i < 2 && t.length > 2; i++) t = t.replace(LABEL_TAIL, '');
+    if (!/^[가-힣a-z]{1,8}$/.test(t)) return '';
+    if (['더', '좀', '거', '것', '분', '초', '때', '중', '반', '요', '해', '줘', '주', '세', '한', '두', '번', '만', '이', '가'].indexOf(t) >= 0) return '';
+    return t;
+  }
+
   function parse(text, ctx) {
     const C = Object.assign({ alarm: false, timer: 'idle', stopwatch: 'idle' }, ctx || {});
     const raw = String(text == null ? '' : text).trim();
@@ -177,8 +203,17 @@
     }
 
     const dur = extractDuration(s);
+    const label = extractLabel(s, dur.parts);
     const timerAlive = C.timer === 'running' || C.timer === 'paused';
     const swAlive = C.stopwatch === 'running' || C.stopwatch === 'paused';
+
+    /* 1-b) 요리 모드(핸즈프리 음성 대기) 켜고 끄기 */
+    if (RE.cookStop.test(s)) {
+      return res('cook.stop', { raw: raw, say: '요리 모드를 껐어요', log: '요리 모드 끔' });
+    }
+    if (RE.cookStart.test(s) && !dur.ms) {
+      return res('cook.start', { raw: raw, say: '요리 모드 시작할게요', log: '요리 모드 시작' });
+    }
 
     /* 2) 스톱워치 명령 */
     if (RE.stopwatchWord.test(s)) {
@@ -205,9 +240,9 @@
 
     /* 3) 알람이 울리지 않을 때의 '꺼/멈춰' */
     if (isDismiss(s)) {
-      if (isHardDismiss(s) && timerAlive) return res('timer.cancel', { raw: raw, say: '타이머를 취소했어요', log: '타이머 취소' });
+      if (isHardDismiss(s) && timerAlive) return res('timer.cancel', { raw: raw, label: label, say: '타이머를 취소했어요', log: '타이머 취소' });
       if (isHardDismiss(s) && swAlive) return res('stopwatch.pause', { raw: raw, say: '스톱워치 멈췄어요', log: '스톱워치 정지' });
-      if (timerAlive) return res('timer.pause', { raw: raw, say: '타이머를 멈췄어요', log: '타이머 일시정지' });
+      if (timerAlive) return res('timer.pause', { raw: raw, label: label, say: '타이머를 멈췄어요', log: '타이머 일시정지' });
       if (swAlive) return res('stopwatch.pause', { raw: raw, say: '스톱워치 멈췄어요', log: '스톱워치 정지' });
       return res('nothing', { raw: raw, say: '지금은 멈출 게 없어요', log: '진행 중인 타이머 없음' });
     }
@@ -220,7 +255,7 @@
     /* 5) 알람 중 시간을 더 말하면 스누즈 */
     if (C.alarm && dur.ms && RE.add.test(s)) {
       return res('alarm.snooze', {
-        raw: raw, durationMs: dur.ms,
+        raw: raw, durationMs: dur.ms, label: label,
         say: fmtKo(dur.ms) + ' 더 있을게요', log: '스누즈 ' + fmtClock(dur.ms)
       });
     }
@@ -235,32 +270,38 @@
 
     /* 7) 기간이 있으면 타이머 시작 (또는 남은 시간에 더하기) */
     if (dur.ms) {
-      if (timerAlive && RE.add.test(s)) {
+      if (timerAlive && RE.add.test(s) && !label) {
         return res('timer.add', {
-          raw: raw, durationMs: dur.ms,
+          raw: raw, durationMs: dur.ms, label: '',
           say: fmtKo(dur.ms) + ' 더했어요', log: '+' + fmtClock(dur.ms)
         });
       }
+      if (timerAlive && RE.add.test(s) && label) {
+        return res('timer.add', {
+          raw: raw, durationMs: dur.ms, label: label,
+          say: label + ' ' + fmtKo(dur.ms) + ' 더했어요', log: label + ' +' + fmtClock(dur.ms)
+        });
+      }
       return res('timer.start', {
-        raw: raw, durationMs: dur.ms,
-        say: fmtKo(dur.ms) + ' 타이머 시작할게요',
-        log: '타이머 ' + fmtClock(dur.ms) + ' 시작'
+        raw: raw, durationMs: dur.ms, label: label,
+        say: (label ? label + ' ' : '') + fmtKo(dur.ms) + ' 타이머 시작할게요',
+        log: '타이머 ' + fmtClock(dur.ms) + ' 시작' + (label ? ' · ' + label : '')
       });
     }
 
     /* 8) 타이머 제어 */
     const hasTimerWord = RE.timerWord.test(s);
-    if (RE.cancel.test(s) && (hasTimerWord || timerAlive)) {
-      return res('timer.cancel', { raw: raw, say: '타이머를 취소했어요', log: '타이머 취소' });
+    if (RE.cancel.test(s) && (hasTimerWord || timerAlive || label)) {
+      return res('timer.cancel', { raw: raw, label: label, say: '타이머를 취소했어요', log: '타이머 취소' + (label ? ' · ' + label : '') });
     }
     if (RE.reset.test(s) && (hasTimerWord || timerAlive)) {
       return res('timer.reset', { raw: raw, say: '타이머를 처음으로 되돌렸어요', log: '타이머 리셋' });
     }
-    if (RE.pause.test(s) && (hasTimerWord || timerAlive)) {
-      return res('timer.pause', { raw: raw, say: '타이머를 멈췄어요', log: '타이머 일시정지' });
+    if (RE.pause.test(s) && (hasTimerWord || timerAlive || label)) {
+      return res('timer.pause', { raw: raw, label: label, say: label ? label + ' 타이머를 멈췄어요' : '타이머를 멈췄어요', log: '타이머 일시정지' + (label ? ' · ' + label : '') });
     }
-    if (RE.resume.test(s) && (hasTimerWord || timerAlive)) {
-      return res('timer.resume', { raw: raw, say: '이어서 갈게요', log: '타이머 재개' });
+    if (RE.resume.test(s) && (hasTimerWord || timerAlive || label)) {
+      return res('timer.resume', { raw: raw, label: label, say: '이어서 갈게요', log: '타이머 재개' + (label ? ' · ' + label : '') });
     }
     if (RE.status.test(s) && (hasTimerWord || timerAlive)) {
       return res('timer.status', { raw: raw, say: '', log: '남은 시간 확인' });
@@ -280,6 +321,7 @@
     parse: parse,
     normalize: normalize,
     extractDuration: extractDuration,
+    extractLabel: extractLabel,
     readNumber: readNumber,
     fmtClock: fmtClock,
     fmtKo: fmtKo,

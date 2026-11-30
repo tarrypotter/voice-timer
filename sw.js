@@ -4,7 +4,9 @@
    - 나머지 같은 출처 파일은 캐시 우선
    - LLM API(다른 출처) 요청은 건드리지 않고 그대로 통과
    버전 키를 올리면 이전 캐시는 activate에서 지운다. */
-const VERSION = 'voice-timer-v5';
+const VERSION = 'voice-timer-v7';
+const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&display=swap';
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 const SHELL = [
   './',
   './index.html',
@@ -15,7 +17,8 @@ const SHELL = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon-180.png',
-  './icons/favicon-32.png'
+  './icons/favicon-32.png',
+  FONT_CSS
 ];
 
 self.addEventListener('install', event => {
@@ -49,6 +52,19 @@ async function putSafe(cache, request, response) {
 async function handle(request) {
   const cache = await caches.open(VERSION);
   const url = new URL(request.url);
+
+  /* 웹폰트(Chakra Petch): 같은 출처가 아니어도 캐시 우선으로 오프라인에서도 각진 숫자 유지 */
+  if (FONT_HOSTS.indexOf(url.hostname) >= 0) {
+    const fhit = await cache.match(request);
+    if (fhit) return fhit;
+    try {
+      const res = await fetch(request);
+      if (res && (res.ok || res.type === 'opaque')) await putSafe(cache, request, res);
+      return res;
+    } catch (e) {
+      return fhit || Response.error();
+    }
+  }
 
   if (url.origin !== self.location.origin) return fetch(request);
 

@@ -83,6 +83,28 @@ t('아무것도 없이 꺼', '꺼줘', idle, { kind: 'nothing' });
 t('시간 없는 알려줘', '라면 익을 때쯤 알려줘', idle, { kind: 'timer.needDuration' });
 t('남은 시간 질문', '타이머 얼마나 남았어', run, { kind: 'timer.status' });
 
+/* ── 요리 모드(핸즈프리) ────────────────────────────────── */
+t('요리 종료', '요리 끝', run, { kind: 'cook.stop' });
+t('요리 종료 공백', '요리  끝', run, { kind: 'cook.stop' });
+t('음성 대기 종료', '음성 대기 종료', run, { kind: 'cook.stop' });
+t('그만 듣기', '그만 듣기', idle, { kind: 'cook.stop' });
+t('요리 모드 꺼', '요리 모드 꺼', run, { kind: 'cook.stop' });
+t('요리 모드 시작', '요리 모드 시작', idle, { kind: 'cook.start' });
+t('요리 시작', '요리 시작', idle, { kind: 'cook.start' });
+t('핸즈프리 켜', '핸즈프리 켜', idle, { kind: 'cook.start' });
+t('요리 시작과 3분은 타이머', '요리 시작 3분', idle, { kind: 'timer.start', durationSec: 180 });
+
+/* ── 음식 이름(label) 추출 ────────────────────────────────── */
+t('라면 4분', '라면 4분 맞춰줘', idle, { kind: 'timer.start', durationSec: 240, label: '라면' });
+t('파스타 이거 7분', '파스타 이거 7분 맞춰줘', idle, { kind: 'timer.start', durationSec: 420, label: '파스타' });
+t('계란 이거 10분', '계란 이거 10분', idle, { kind: 'timer.start', durationSec: 600, label: '계란' });
+t('삼겹살 12분', '삼겹살 12분 타이머', idle, { kind: 'timer.start', durationSec: 720, label: '삼겹살' });
+t('이름 없는 3분', '3분 타이머', idle, { kind: 'timer.start', durationSec: 180, label: '' });
+t('파스타 취소', '파스타 취소', run, { kind: 'timer.cancel', label: '파스타' });
+t('파스타 멈춰', '파스타 멈춰', run, { kind: 'timer.pause', label: '파스타' });
+t('라면 1분 추가', '라면 1분 추가', run, { kind: 'timer.add', durationSec: 60, label: '라면' });
+t('군더더기 1분 더', '1분 더', run, { kind: 'timer.add', durationSec: 60, label: '' });
+
 /* ── 표기 ────────────────────────────────────────────────── */
 function eq(label, got, want) {
   if (got === want) { pass++; return; }

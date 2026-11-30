@@ -16,6 +16,9 @@
 <meta property="og:description" content="'라면 익을 때쯤 알려줘'라고 말하면 4분 타이머가 걸립니다. 시간 계산과 알람은 기기 안에서.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&display=swap">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
@@ -25,6 +28,7 @@
   --ink:#E9F1F7; --ink2:#B9C6D3; --muted:#7A8A9A; --muted2:#5A6877;
   --mint:#35E3C6; --mint-d:#19A88F; --amber:#FFC061; --red:#FF6B5E;
   --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  --display:"Chakra Petch","Orbitron","Teko",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --top:calc(52px + env(safe-area-inset-top));
   --ease:cubic-bezier(.22,1,.36,1);
 }
@@ -81,7 +85,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
 .ring-arc.paused{stroke:#4A606F;filter:none}
 .dial-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none}
 .dial-state{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
-.dial-time{font-size:clamp(42px,14.5vw,58px);font-weight:250;letter-spacing:-.03em;line-height:1.05;
+.dial-time{font-family:var(--display);font-size:clamp(40px,13.6vw,54px);font-weight:700;letter-spacing:-.01em;line-height:1.05;
   font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;color:var(--ink)}
 .dial-time.dim{color:var(--ink2)}
 .dial-sub{font-size:12px;color:var(--muted);min-height:16px;text-align:center;padding:0 10px}
@@ -108,6 +112,26 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
 .btn.warn{color:var(--red);border-color:#3A2626;background:#1A1113}
 .btn.grow{flex:1 1 auto}
 
+/* 요리 시작 (핸즈프리) */
+.cook{display:flex;align-items:center;gap:12px;width:100%;margin:16px 0 0;padding:13px 15px;border-radius:18px;
+  border:1px solid #2BE0C4;background:linear-gradient(180deg,#173F3A,#0E2A26);color:#EAFFF9;text-align:left;
+  box-shadow:0 10px 24px rgba(20,180,150,.14);flex:0 0 auto;transition:background .2s var(--ease),border-color .2s}
+.cook[hidden]{display:none}
+.cook:active{transform:scale(.992)}
+.cook .plate{width:46px;height:46px;flex:0 0 auto;border-radius:14px;display:grid;place-items:center;
+  background:linear-gradient(160deg,#2BD8BC,#0F9A83);color:#04231D;border:1px solid #3BE7CB}
+.cook .plate .ico{width:25px;height:25px;stroke-width:2}
+.cook .txtb{min-width:0;flex:1 1 auto}
+.cook b{display:block;font-size:17.5px;font-weight:800;letter-spacing:-.01em}
+.cook small{display:block;font-size:11.5px;color:#8FD9CB;margin-top:2px;line-height:1.4}
+.cook .onair{display:none;align-items:center;gap:5px;flex:0 0 auto;font-size:10.5px;font-weight:800;color:#04231D;
+  background:#5BF0D6;border-radius:999px;padding:5px 9px;letter-spacing:.01em}
+.cook.live{border-color:#5BF0D6;background:linear-gradient(180deg,#0F4A42,#0A2C28)}
+.cook.live .onair{display:inline-flex}
+.cook.live .plate{background:#0B322C;color:#5BF0D6;border-color:#2A6F63}
+.cook.live .plate .ico{animation:pulse 1.6s infinite}
+.cook .onair i{width:5px;height:5px;border-radius:50%;background:#04231D;animation:pulse 1.2s infinite}
+
 /* 상태 줄 */
 .statusline{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:12px;min-height:20px}
 .pill{font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);background:#0D151D;
@@ -121,9 +145,9 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
 
 /* 스톱워치 */
 .sw-wrap{width:100%;display:flex;flex-direction:column;align-items:center;padding-top:2px}
-.sw-time{font-size:clamp(44px,15vw,60px);font-weight:250;letter-spacing:-.03em;font-variant-numeric:tabular-nums;
-  font-feature-settings:"tnum" 1;line-height:1.1;margin:18px 0 2px}
-.sw-time small{font-size:.44em;font-weight:400;color:var(--muted);letter-spacing:0;margin-left:2px}
+.sw-time{font-family:var(--display);font-size:clamp(42px,14vw,56px);font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;
+  font-feature-settings:"tnum" 1;line-height:.98;margin:18px 0 2px}
+.sw-time small{font-size:.44em;font-weight:700;color:var(--muted);letter-spacing:0;margin-left:2px}
 .sw-sub{font-size:12.5px;color:var(--muted);margin-bottom:4px}
 .laps{list-style:none;margin:16px 0 0;padding:0;width:100%;display:flex;flex-direction:column;gap:0}
 .laps li{display:grid;grid-template-columns:52px 1fr 1fr;align-items:center;padding:9px 6px;border-bottom:1px solid #16202A;
@@ -162,6 +186,55 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
 .send{width:38px;height:38px;border:0;border-radius:12px;background:#1B2733;color:var(--mint);display:grid;place-items:center}
 .send .ico{width:18px;height:18px}
 .send:active{background:#243441}
+
+/* 여러 타이머 목록 */
+.tlist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%;margin-top:12px;flex:0 0 auto}
+.tlist[hidden]{display:none}
+.tpill{border:1px solid #253442;background:#0F1922;border-radius:11px;padding:6px 10px;font-size:11.5px;font-weight:700;
+  color:var(--ink2);display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;max-width:100%}
+.tpill b{color:#8FE8D8;font-weight:700;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tpill.primary{border-color:#2C6A5F;background:#0D2622}
+.tpill.done{border-color:#4A3A1E;background:#1C1710;color:var(--amber)}
+
+/* ── 카운트 풀스크린 (숫자만) ─────────────────────── */
+.focus{position:fixed;inset:0;z-index:55;background:#000;overflow:hidden;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.focus[hidden]{display:none}
+.focus-stage{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.focus.land .focus-stage{width:100dvh;height:100dvw;transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
+.focus-time{font-family:var(--display);font-weight:700;font-size:22vw;line-height:.8;letter-spacing:-.015em;
+  color:#F4FCFF;white-space:nowrap;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
+  text-shadow:0 0 46px rgba(53,227,198,.13)}
+.focus-time small{font-size:.4em;font-weight:700;color:#4E6B76;letter-spacing:0;margin-left:.05em}
+.focus-grid{position:absolute;inset:0;display:grid;padding:2vmin}
+.focus-grid.n1{grid-template-columns:1fr;grid-template-rows:1fr}
+.focus-grid.n2{grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+.focus-grid.n3,.focus-grid.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.fcell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-width:0;min-height:0;overflow:hidden;padding:1vmin}
+.focus-grid.n2 .fcell + .fcell{border-left:1px solid #131C23}
+.focus-grid.n3 .fcell:nth-child(n+3),.focus-grid.n4 .fcell:nth-child(n+3){border-top:1px solid #131C23}
+.focus-grid.n3 .fcell:nth-child(even),.focus-grid.n4 .fcell:nth-child(even){border-left:1px solid #131C23}
+.fcell .flabel{font-family:var(--sans);font-weight:800;color:#63D6C3;letter-spacing:.01em;max-width:98%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;margin-bottom:.6vmin;opacity:.92;font-size:2vmin}
+.fcell .ftime{font-family:var(--display);font-weight:700;line-height:.82;letter-spacing:-.015em;color:#F4FCFF;font-size:18vmin;
+  white-space:nowrap;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;text-shadow:0 0 46px rgba(53,227,198,.13)}
+.fcell .ftime small{font-size:.4em;font-weight:700;color:#4E6B76;letter-spacing:0;margin-left:.05em}
+.fcell.alarm .ftime,.fcell.alarm .flabel{color:#FFC061}
+.fcell.alarm .ftime{animation:blink 1.15s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.38}}
+.fcell.paused .ftime{color:#7E93A0}
+.focus-exit,.focus-rot{position:absolute;border:0;background:transparent;color:#9AB6BE;opacity:.17;padding:0;
+  display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+.focus-exit{top:calc(6px + env(safe-area-inset-top));right:calc(4px + env(safe-area-inset-right));width:38px;height:38px}
+.focus-exit::after{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.focus-rot{bottom:calc(4px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));width:36px;height:36px}
+.focus-rot .ico{width:16px;height:16px;stroke-width:2}
+.focus-exit:active,.focus-rot:active{opacity:.55}
+.focus-hint{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  font-family:var(--sans);font-size:10.5px;font-weight:600;color:#5A7078;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+.focus.pressing .focus-hint{opacity:.55}
+body.focus-on{background:#000}
 
 /* ── 알람 화면 ───────────────────────────────────── */
 .alarm{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;
@@ -232,6 +305,19 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   .note{display:none}
   .chips{margin-top:10px}
 }
+
+/* 가로 화면: 다이얼 왼쪽, 조작 오른쪽 */
+@media (orientation:landscape){
+  .app{max-width:100%}
+  #paneTimer{display:grid;grid-template-columns:42% 1fr;grid-auto-rows:min-content;
+    column-gap:18px;align-content:center;padding:0 6px 6px}
+  #paneTimer .dial{grid-column:1;grid-row:1 / span 4;width:min(38vh,180px);margin:0 auto}
+  #paneTimer .chips{grid-column:2;grid-row:1;justify-content:flex-start;margin:0}
+  #paneTimer .cook,#paneTimer .controls{grid-column:2;grid-row:2;margin-top:10px}
+  #paneTimer .statusline{grid-column:2;grid-row:3;justify-content:flex-start;margin-top:10px}
+  #paneTimer .note{grid-column:2;grid-row:4;margin:8px 0 0;text-align:left;display:none}
+  .topbar{height:calc(46px + env(safe-area-inset-top))}
+}
 </style>
 </head>
 <body>
@@ -284,20 +370,29 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
         <button class="chip" data-min="60">1시간</button>
       </div>
 
+      <button class="cook" id="cookBtn" type="button" aria-pressed="false">
+        <span class="plate"><svg class="ico" viewBox="0 0 24 24"><path d="M4.5 12.5h15"/><path d="M7.5 12.5a4.5 4.5 0 0 0 9 0"/><path d="M12 8.2V5.6"/><path d="M6.4 20h11.2"/></svg></span>
+        <span class="txtb"><b id="cookTitle">요리 시작</b><small id="cookSub">한 번 누르면 말로만 조작 · 화면 꺼짐 방지</small></span>
+        <span class="onair"><i></i><span id="cookLive">듣는 중</span></span>
+      </button>
+
       <div class="controls" id="tControls" hidden>
         <button class="btn primary grow" id="tMain"><svg class="ico" viewBox="0 0 24 24" id="tMainIco"><path d="M9 5.5v13M15 5.5v13"/></svg><span id="tMainLab">일시정지</span></button>
         <button class="btn" id="tAdd">+1분</button>
         <button class="btn warn" id="tCancel" aria-label="타이머 취소"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
 
+      <div class="tlist" id="tList" hidden></div>
+
       <div class="statusline" id="statusline">
+        <span class="pill on" id="cookPill" hidden><i class="dot2"></i>요리 모드 · 듣는 중</span>
         <span class="pill" id="wakePill" hidden><i class="dot2"></i>화면 켜짐 유지</span>
         <span class="pill" id="alarmPill" hidden><i class="dot2"></i>알림 켜짐</span>
         <button class="pill llmhint" id="llmHint" type="button" hidden>키 넣고 자유롭게 말하기</button>
       </div>
 
       <p class="note" id="iosNote">
-        <b>iOS</b>는 화면이 꺼지면 마이크 대기와 알람 소리가 끊겨요. 시간은 정확히 흘러가고, 다시 열면 바로 울려요.
+        <b>iOS</b>는 화면이 꺼지면 마이크 대기와 알람 소리가 끊겨요. <b>요리 시작</b>을 누르면 화면 꺼짐을 막고 계속 들을게요.
       </p>
     </section>
 
@@ -329,11 +424,23 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   </footer>
 </div>
 
+<!-- 카운트 풀스크린 (숫자만) -->
+<div class="focus" id="focus" hidden>
+  <div class="focus-stage" id="focusStage">
+    <div class="focus-grid n1" id="focusGrid"></div>
+    <div class="focus-hint">길게 누르면 나가요</div>
+    <button class="focus-exit" id="focusExit" type="button" aria-label="카운트 화면 닫기"></button>
+    <button class="focus-rot" id="focusRot" type="button" aria-label="가로·세로 전환">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M3.8 9.2a8.2 8.2 0 0 1 13.9-4.6l2.3 2.3"/><path d="M20 3.4v3.9h-3.9"/><path d="M20.2 14.8a8.2 8.2 0 0 1-13.9 4.6L4 17.1"/><path d="M4 20.6v-3.9h3.9"/></svg>
+    </button>
+  </div>
+</div>
+
 <!-- 알람 -->
 <div class="alarm" id="alarmOverlay" hidden role="alertdialog" aria-modal="true" aria-label="타이머 종료">
   <div class="alarm-body">
-    <p class="alarm-kicker">TIMER</p>
-    <h2>시간 다 됐어요</h2>
+    <p class="alarm-kicker" id="alarmKicker">TIME UP</p>
+    <h2 id="alarmTitle">시간 다 됐어요</h2>
     <p class="alarm-label" id="alarmLabel"></p>
     <div class="listen" id="listenState">
       <span class="wave"><i></i><i></i><i></i><i></i></span>
@@ -351,12 +458,13 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     <div class="sheet-grip"></div>
 
     <h3>자연어 해석</h3>
-    <div class="seg" id="provSeg">
+    <div class="seg" id="provSeg" style="grid-template-columns:repeat(4,1fr)">
+      <button data-prov="free">무료 LLM</button>
       <button data-prov="none">로컬만</button>
       <button data-prov="openai">OpenAI</button>
       <button data-prov="gemini">Gemini</button>
     </div>
-    <p class="hint" id="provHint">로컬 규칙 파서로만 동작해요. “3분 타이머” 같은 기본 명령은 키 없이도 되고, “라면 익을 때쯤” 같은 자유로운 말은 LLM이 필요해요.</p>
+    <p class="hint" id="provHint">키 없이 쓰는 무료 LLM으로 자유로운 말을 해석해요. “3분 타이머” 같은 정형 명령은 기다림 없이 바로 처리하고, 무료 서버가 붐빌 땐 로컬 규칙으로 바로 넘어가요.</p>
 
     <div id="keyBlock" hidden>
       <div class="krow">
@@ -384,13 +492,16 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
 
     <h3>이렇게 말해 보세요</h3>
     <div class="examples">
-      <code>3분 30초 타이머</code>
-      <code>십오초 뒤에 알려줘</code>
+      <code>요리 시작 <em>· 버튼 대신 말로</em></code>
+      <code>라면 4분 맞춰줘 <em>· 분할에 '라면'</em></code>
+      <code>파스타 이거 7분 맞춰줘 <em>· 이름까지</em></code>
+      <code>파스타 취소 · 라면 1분 추가</code>
+      <code>3분 30초 타이머 · 스톱워치 시작 · 랩</code>
       <code>라면 물 올렸는데 익을 때쯤 알려줘 <em>· LLM</em></code>
-      <code>스톱워치 시작 · 랩 · 정지</code>
       <code>아 시끄러워 알았으니까 꺼 <em>· 알람 끄기</em></code>
+      <code>요리 끝 <em>· 음성 대기 종료</em></code>
     </div>
-    <p class="hint" style="margin-top:14px">v1.0 · 해석은 로컬 규칙 또는 LLM, 시간 계산·알람·기록은 전부 브라우저 안에서 처리합니다.</p>
+    <p class="hint" style="margin-top:14px">v1.1 · 요리 시작(핸즈프리)·가로 풀스크린 카운트 · 해석은 로컬 규칙 또는 LLM, 시간 계산·알람·기록은 전부 브라우저 안에서 처리합니다.</p>
   </div>
 </div>
 
@@ -409,6 +520,13 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   });
   const $ = (s, r) => (r || document).querySelector(s);
   const LS_STATE = 'vt.state.v1', LS_KEYS = 'vt.keys.v1';
+  /* 로컬 규칙이 확실하게 알아듣는 명령은 LLM을 건너뛴다 */
+  const LOCAL_FAST = {
+    'timer.start': 1, 'timer.pause': 1, 'timer.resume': 1, 'timer.cancel': 1, 'timer.reset': 1,
+    'timer.add': 1, 'timer.status': 1, 'stopwatch.start': 1, 'stopwatch.pause': 1,
+    'stopwatch.lap': 1, 'stopwatch.reset': 1, 'alarm.dismiss': 1, 'alarm.snooze': 1,
+    'cook.start': 1, 'cook.stop': 1, 'nothing': 1, 'empty': 1, 'help': 1
+  };
   const C = 2 * Math.PI * 116;
 
   /* ── 상태 ─────────────────────────────────────────────── */
@@ -416,11 +534,11 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     return {
       settings: {
         voice: true, wake: true, notify: true, autoMic: true,
-        provider: 'none', openaiModel: 'gpt-4o-mini', geminiModel: 'gemini-2.0-flash'
+        provider: 'free', openaiModel: 'gpt-4o-mini', geminiModel: 'gemini-2.0-flash', freeModel: 'openai'
       },
-      timer: { status: 'idle', durationMs: 0, endAt: 0, remainingMs: 0, label: '' },
+      timers: [],
       sw: { running: false, startAt: 0, elapsedMs: 0, laps: [] },
-      alarm: { active: false, at: 0, label: '' },
+      alarms: [],
       last: ''
     };
   }
@@ -430,12 +548,18 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
       const o = JSON.parse(localStorage.getItem(LS_STATE) || 'null');
       if (o && typeof o === 'object') {
         base.settings = Object.assign(base.settings, o.settings || {});
-        base.timer = Object.assign(base.timer, o.timer || {});
         base.sw = Object.assign(base.sw, o.sw || {});
-        base.alarm = Object.assign(base.alarm, o.alarm || {});
         base.last = o.last || '';
+        if (Array.isArray(o.timers)) base.timers = o.timers.filter(t => t && (t.status === 'running' || t.status === 'paused'));
+        else if (o.timer && o.timer.status !== 'idle') {
+          base.timers = [{ id: 't' + Date.now().toString(36), label: o.timer.label || '', status: o.timer.status,
+            durationMs: o.timer.durationMs || 0, endAt: o.timer.endAt || 0, remainingMs: o.timer.remainingMs || 0 }];
+        }
+        if (Array.isArray(o.alarms)) base.alarms = o.alarms.filter(a => a && a.at && Date.now() - a.at < 3600000);
+        else if (o.alarm && o.alarm.active) base.alarms = [{ id: 'a' + Date.now().toString(36), label: o.alarm.label || '', durationMs: o.alarm.durationMs || 0, at: o.alarm.at || Date.now() }];
       }
     } catch (e) { }
+    if (!base.settings.providerPicked) base.settings.provider = 'free';
     return base;
   }
   let st = load();
@@ -444,6 +568,11 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
 
   function save() { try { localStorage.setItem(LS_STATE, JSON.stringify(st)); } catch (e) { } }
   function saveKeys() { try { localStorage.setItem(LS_KEYS, JSON.stringify(keys)); } catch (e) { } }
+
+  /* 요리 모드 · 카운트 화면 · 화면 유지 상태 (앱 실행 중에만 유지) */
+  const cook = { on: false, paused: false, rec: null, denied: false, cooldownUntil: 0, echoUntil: 0, restart: 0, lastText: '', lastAt: 0 };
+  const hold = { osc: null, gain: null, media: null, url: '', active: false };
+  let focusShown = false, focusDismissed = false, focusLand = null;
 
   const el = {
     tabTimer: $('#tabTimer'), tabSw: $('#tabSw'), paneTimer: $('#paneTimer'), paneSw: $('#paneSw'),
@@ -460,7 +589,11 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     sheetWrap: $('#sheetWrap'), sheetBg: $('#sheetBg'), provSeg: $('#provSeg'), provHint: $('#provHint'),
     keyBlock: $('#keyBlock'), keyInput: $('#keyInput'), keySave: $('#keySave'), keyState: $('#keyState'),
     keyTest: $('#keyTest'), testState: $('#testState'),
-    modelInput: $('#modelInput'), tgVoice: $('#tgVoice'), tgWake: $('#tgWake'), tgNotify: $('#tgNotify'), tgMic: $('#tgMic')
+    modelInput: $('#modelInput'), tgVoice: $('#tgVoice'), tgWake: $('#tgWake'), tgNotify: $('#tgNotify'), tgMic: $('#tgMic'),
+    cookBtn: $('#cookBtn'), cookTitle: $('#cookTitle'), cookSub: $('#cookSub'), cookLive: $('#cookLive'), cookPill: $('#cookPill'),
+    focus: $('#focus'), focusStage: $('#focusStage'), focusGrid: $('#focusGrid'),
+    focusExit: $('#focusExit'), focusRot: $('#focusRot'),
+    alarmTitle: $('#alarmTitle'), alarmKicker: $('#alarmKicker'), tList: $('#tList')
   };
 
   /* ── 표기 ─────────────────────────────────────────────── */
@@ -482,70 +615,137 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   }
 
   /* ── 상태 맥락 ────────────────────────────────────────── */
+  function anyTimerRunning() { return st.timers.some(t => t.status === 'running'); }
+  function alarmActive() { return st.alarms.length > 0; }
+
   function ctx() {
     return {
-      alarm: !!(st.alarm && st.alarm.active),
-      timer: st.timer.status,
-      stopwatch: st.sw.running ? 'running' : (st.sw.elapsedMs > 0 ? 'paused' : 'idle')
+      alarm: alarmActive(),
+      timer: anyTimerRunning() ? 'running' : (st.timers.length ? 'paused' : 'idle'),
+      timers: st.timers.map(t => ({ label: t.label, status: t.status, remaining: clock(timerLeft(t)) })),
+      count: st.timers.length,
+      stopwatch: st.sw.running ? 'running' : (st.sw.elapsedMs > 0 ? 'paused' : 'idle'),
+      cook: !!cook.on
     };
   }
   function llmCtx() {
     const c = ctx();
-    if (st.timer.status !== 'idle') c.remaining = clock(timerLeft());
     if (st.sw.running || st.sw.elapsedMs) c.swElapsed = swText(swElapsed()).main + swText(swElapsed()).cs;
     return c;
   }
 
-  /* ── 타이머 엔진 (타임스탬프) ──────────────────────────── */
-  function timerLeft() {
-    const t = st.timer;
+  /* ── 타이머 엔진 (여러 개 · 타임스탬프) ───────────────── */
+  const MAX_ITEMS = 4;
+  function timerLeft(t) {
+    if (!t) return 0;
     if (t.status === 'running') return Math.max(0, t.endAt - Date.now());
     if (t.status === 'paused') return Math.max(0, t.remainingMs);
     return 0;
   }
+  function usedSlots() {
+    return st.timers.length + ((st.sw.running || st.sw.elapsedMs > 0) ? 1 : 0);
+  }
+  function primaryTimer() {
+    const list = st.timers;
+    if (!list.length) return null;
+    const running = list.filter(t => t.status === 'running');
+    const pool = running.length ? running : list;
+    return pool.slice().sort((a, b) => timerLeft(a) - timerLeft(b))[0];
+  }
+  function pickTimer(label) {
+    const list = st.timers;
+    if (!list.length) return null;
+    const q = VTNLU.normalize(label || '');
+    if (q) {
+      const hit = list.find(t => t.label && VTNLU.normalize(t.label) === q) ||
+        list.find(t => t.label && VTNLU.normalize(t.label).indexOf(q) >= 0) ||
+        list.find(t => t.label && q.indexOf(VTNLU.normalize(t.label)) >= 0);
+      if (hit) return hit;
+    }
+    return primaryTimer();
+  }
+  function newId(p) { return p + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
   function startTimer(ms, label) {
     ms = Math.max(1000, Math.round(ms));
-    st.timer = { status: 'running', durationMs: ms, endAt: Date.now() + ms, remainingMs: ms, label: label || '' };
-    st.alarm = { active: false, at: 0, label: '' };
+    const lab = String(label || '').trim().slice(0, 24);
+    if (lab) {
+      const same = st.timers.find(t => t.label && VTNLU.normalize(t.label) === VTNLU.normalize(lab));
+      if (same) {
+        same.durationMs = ms; same.endAt = Date.now() + ms; same.remainingMs = ms; same.status = 'running';
+        focusDismissed = false;
+        save(); setTab('timer'); paint(); ensureFrame(); refreshWake(); askNotify();
+        return { ok: true, timer: same, replaced: true };
+      }
+    }
+    if (usedSlots() >= MAX_ITEMS) return { ok: false, reason: 'full' };
+    const t = { id: newId('t'), label: lab, status: 'running', durationMs: ms, endAt: Date.now() + ms, remainingMs: ms };
+    st.timers.push(t);
+    st.alarms.length = 0;
+    focusDismissed = false;
     hideAlarm();
-    save(); setTab('timer');
-    paint(); ensureFrame(); refreshWake(); askNotify();
+    save(); setTab('timer'); paint(); ensureFrame(); refreshWake(); askNotify();
+    return { ok: true, timer: t };
   }
-  function pauseTimer() {
-    if (st.timer.status !== 'running') return;
-    st.timer.remainingMs = Math.max(0, st.timer.endAt - Date.now());
-    st.timer.endAt = 0; st.timer.status = 'paused';
+  function pauseTimer(label) {
+    const t = pickTimer(label);
+    if (!t || t.status !== 'running') return null;
+    t.remainingMs = Math.max(0, t.endAt - Date.now());
+    t.endAt = 0; t.status = 'paused';
     save(); paint(); refreshWake();
+    return t;
   }
-  function resumeTimer() {
-    if (st.timer.status !== 'paused' || st.timer.remainingMs <= 0) return;
-    st.timer.endAt = Date.now() + st.timer.remainingMs;
-    st.timer.status = 'running';
+  function resumeTimer(label) {
+    const q = VTNLU.normalize(label || '');
+    let t = null;
+    if (q) t = st.timers.find(x => x.status === 'paused' && x.label && VTNLU.normalize(x.label) === q);
+    if (!t) t = st.timers.find(x => x.status === 'paused');
+    if (!t || t.remainingMs <= 0) return null;
+    t.endAt = Date.now() + t.remainingMs;
+    t.status = 'running';
+    focusDismissed = false;
     save(); paint(); ensureFrame(); refreshWake();
+    return t;
   }
-  function cancelTimer() {
-    st.timer = { status: 'idle', durationMs: 0, endAt: 0, remainingMs: 0, label: '' };
+  function cancelTimer(label) {
+    const t = pickTimer(label);
+    if (!t) return null;
+    st.timers.splice(st.timers.indexOf(t), 1);
     save(); paint(); refreshWake();
+    return t;
   }
-  function addTime(ms) {
-    if (st.timer.status === 'running') { st.timer.endAt += ms; st.timer.durationMs += ms; }
-    else if (st.timer.status === 'paused') { st.timer.remainingMs += ms; st.timer.durationMs += ms; }
-    else return false;
+  function cancelAllTimers() {
+    const n = st.timers.length;
+    st.timers.length = 0;
+    save(); paint(); refreshWake();
+    return n;
+  }
+  function addTime(ms, label) {
+    const t = pickTimer(label);
+    if (!t) return null;
+    if (t.status === 'running') { t.endAt += ms; t.durationMs += ms; }
+    else { t.remainingMs += ms; t.durationMs += ms; }
     save(); paint(); ensureFrame();
-    return true;
+    return t;
   }
-  function fireTimer() {
-    if (st.timer.status !== 'running') return;
-    const label = st.timer.label || '';
-    const dur = st.timer.durationMs || 0;
-    st.timer = { status: 'idle', durationMs: 0, endAt: 0, remainingMs: 0, label: '' };
-    st.alarm = { active: true, at: Date.now(), label: label, durationMs: dur };
-    save(); paint();
-    showAlarm();
+  function fireTimer(t) {
+    if (!t || t.status !== 'running') return null;
+    const i = st.timers.indexOf(t);
+    if (i < 0) return null;
+    st.timers.splice(i, 1);
+    st.alarms.push({ id: t.id, label: t.label || '', durationMs: t.durationMs || 0, at: Date.now() });
+    save();
+    cook.echoUntil = Date.now() + 1800;   /* 알람 소리·TTS를 명령으로 듣지 않게 */
     startAlarmSound();
-    notifyEnd(label);
-    startAlarmListen();
-    refreshWake();
+    notifyEnd(t.label || '');
+    syncAlarmUI();
+    speak(t.label ? t.label + ' 완료되었습니다' : '타이머가 완료되었습니다');
+    if (!cook.on) startAlarmListen();
+    paint(); refreshWake();
+    return t;
   }
 
   /* ── 스톱워치 엔진 ────────────────────────────────────── */
@@ -553,9 +753,12 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     return st.sw.elapsedMs + (st.sw.running ? Math.max(0, Date.now() - st.sw.startAt) : 0);
   }
   function swStart() {
-    if (st.sw.running) return;
+    if (st.sw.running) return false;
+    if (usedSlots() >= MAX_ITEMS) return false;
     st.sw.startAt = Date.now(); st.sw.running = true;
+    focusDismissed = false;
     save(); paint(); ensureFrame(); refreshWake();
+    return true;
   }
   function swPause() {
     if (!st.sw.running) return;
@@ -576,16 +779,16 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   }
 
   /* ── 화면 그리기 ──────────────────────────────────────── */
-  let lastLapKey = '';
+  let lastLapKey = '', lastTlistKey = '', focusKey = '';
   function paint() {
-    const t = st.timer;
-    const left = timerLeft();
-    const dur = t.durationMs || 0;
-    const idle = t.status === 'idle';
+    const t = primaryTimer();
+    const left = t ? timerLeft(t) : 0;
+    const dur = t ? (t.durationMs || 0) : 0;
+    const idle = !t;
 
-    el.tTime.textContent = idle ? '00:00' : clockSecs(left / 1000);
+    el.tTime.textContent = t ? clockSecs(left / 1000) : '00:00';
     el.tTime.classList.toggle('dim', idle || t.status === 'paused');
-    el.tState.textContent = idle ? '타이머' : (t.status === 'paused' ? '일시정지' : '남은 시간');
+    el.tState.textContent = idle ? '타이머' : (t.status === 'paused' ? '일시정지' : (st.timers.length > 1 ? '남은 시간 · ' + st.timers.length + '개' : '남은 시간'));
 
     if (idle) {
       el.tSub.textContent = '말하거나 눌러서 시작';
@@ -598,7 +801,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
       el.ring.style.strokeDashoffset = String(C * (1 - ratio));
       el.ring.classList.toggle('paused', t.status === 'paused');
       if (t.status === 'paused') el.tSub.textContent = '일시정지 · 재개하면 이어져요' + (t.label ? ' · ' + t.label : '');
-      else el.tSub.innerHTML = '<b>' + hm(t.endAt) + '</b>에 울려요' + (t.label ? ' · ' + t.label : '');
+      else el.tSub.innerHTML = '<b>' + hm(t.endAt) + '</b>에 울려요' + (t.label ? ' · ' + esc(t.label) : '');
     }
 
     el.presets.hidden = !idle;
@@ -609,6 +812,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
       if (path) path.setAttribute('d', t.status === 'paused' ? 'M8 5.5l11 6.5-11 6.5z' : 'M9 5.5v13M15 5.5v13');
       el.tMain.classList.toggle('primary', t.status === 'paused');
     }
+    renderTimerList();
 
     const sw = swText(swElapsed());
     el.swTime.innerHTML = sw.main + '<small>' + sw.cs + '</small>';
@@ -619,6 +823,27 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
 
     const lapKey = st.sw.laps.length + ':' + (st.sw.laps.length ? st.sw.laps[st.sw.laps.length - 1].total : 0);
     if (lapKey !== lastLapKey) renderLaps();
+    el.cookBtn.hidden = !idle;
+    syncFocus();
+    paintFocus();
+  }
+
+  function renderTimerList() {
+    const items = st.timers.map(t => ({
+      id: t.id, label: t.label, status: t.status, time: clockSecs(timerLeft(t) / 1000)
+    }));
+    st.alarms.forEach(a => items.push({ id: a.id, label: a.label, status: 'done', time: '완료' }));
+    const key = items.map(i => i.id + i.status + i.time).join('|');
+    if (key === lastTlistKey) return;
+    lastTlistKey = key;
+    el.tList.hidden = !items.length;
+    if (!items.length) { el.tList.innerHTML = ''; return; }
+    const prim = primaryTimer();
+    el.tList.innerHTML = items.map(i =>
+      '<span class="tpill' + (i.status === 'done' ? ' done' : (prim && i.id === prim.id ? ' primary' : '')) + '">' +
+      (i.label ? '<b>' + esc(i.label) + '</b>' : '') +
+      (i.status === 'paused' ? '일시정지 ' : '') + i.time + '</span>'
+    ).join('');
   }
 
   function renderLaps() {
@@ -639,8 +864,96 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   }
 
   /* ── 프레임 루프 + 만료 검사 ──────────────────────────── */
+  /* ── 카운트 풀스크린 (숫자만 · 최대 4분할) ─────────── */
+  function countingNow() { return anyTimerRunning() || st.sw.running; }
+  function syncFocus() {
+    const on = (anyTimerRunning() || st.sw.running) && !focusDismissed && el.alarm.hidden;
+    if (on === focusShown) return;
+    focusShown = on;
+    el.focus.hidden = !on;
+    document.body.classList.toggle('focus-on', on);
+    if (on) { focusKey = ''; applyFocusRot(); paintFocus(); }
+  }
+  function applyFocusRot() {
+    const portrait = window.innerHeight >= window.innerWidth;
+    const land = focusLand === null ? portrait : !!focusLand;
+    el.focus.classList.toggle('land', land);
+    requestAnimationFrame(() => { fitFocus(); });
+  }
+  function fitFocus() {
+    if (!focusShown || el.focus.hidden) return;
+    const cells = el.focusGrid.children;
+    for (let i = 0; i < cells.length; i++) {
+      const cell = cells[i];
+      const tm = cell.querySelector('.ftime');
+      if (!tm) continue;
+      const cw = cell.clientWidth, ch = cell.clientHeight;
+      if (!cw || !ch) continue;
+      if (cell.classList.contains('alarm')) {
+        tm.style.fontSize = Math.round(Math.min(cw * 0.2, ch * 0.24)) + 'px';
+        continue;
+      }
+      const lb = cell.querySelector('.flabel');
+      tm.style.fontSize = '100px';
+      const tw = tm.offsetWidth || 100, th = tm.offsetHeight || 100;
+      const hFrac = lb ? 0.58 : 0.8;
+      const scale = Math.min((cw * 0.9) / tw, (ch * hFrac) / th);
+      const size = Math.max(14, Math.round(100 * scale * 10) / 10);
+      tm.style.fontSize = size + 'px';
+      if (lb) lb.style.fontSize = Math.max(12, Math.round(Math.min(size * 0.2, cw * 0.09))) + 'px';
+    }
+  }
+  function focusItems() {
+    const items = st.timers.map(t => ({
+      id: t.id, label: t.label, kind: t.status === 'paused' ? 'paused' : 'run',
+      time: clockSecs(timerLeft(t) / 1000), cs: ''
+    }));
+    st.alarms.forEach(a => items.push({ id: a.id, label: a.label, kind: 'alarm', time: '완료', cs: '' }));
+    if (st.sw.running || st.sw.elapsedMs > 0) {
+      const s = swText(swElapsed());
+      items.push({ id: 'sw', label: '스톱워치', kind: st.sw.running ? 'run' : 'paused', time: s.main, cs: s.cs });
+    }
+    return items;
+  }
+  function paintFocus() {
+    if (!focusShown || el.focus.hidden) return;
+    const items = focusItems();
+    const key = items.map(i => i.id + '|' + i.kind + '|' + i.label).join('~');
+    if (key !== focusKey) {
+      focusKey = key;
+      const n = Math.max(1, Math.min(4, items.length));
+      el.focusGrid.className = 'focus-grid n' + n;
+      el.focusGrid.innerHTML = items.map(it =>
+        '<div class="fcell ' + (it.kind === 'alarm' ? 'alarm' : (it.kind === 'paused' ? 'paused' : '')) + '">' +
+        (it.label ? '<div class="flabel">' + esc(it.label) + '</div>' : '') +
+        '<div class="ftime">' + (it.kind === 'alarm' ? '완료' : (it.cs ? it.time + '<small>' + it.cs + '</small>' : it.time)) + '</div>' +
+        '</div>').join('');
+      requestAnimationFrame(fitFocus);
+      return;
+    }
+    const cells = el.focusGrid.children;
+    for (let i = 0; i < items.length && i < cells.length; i++) {
+      const it = items[i];
+      if (it.kind === 'alarm') continue;
+      const tm = cells[i].querySelector('.ftime');
+      if (!tm) continue;
+      const txt = it.time + it.cs;
+      if (tm.dataset.t !== txt) {
+        tm.dataset.t = txt;
+        tm.innerHTML = it.cs ? it.time + '<small>' + it.cs + '</small>' : it.time;
+      }
+    }
+  }
+  function exitFocus() {
+    if (!focusShown) return;
+    focusDismissed = true;
+    syncFocus();
+    if (cook.on) logLine('카운트 화면 닫음 · 요리 모드는 계속 듣고 있어요', 'local');
+    else logLine('카운트 화면 닫음 · 길게 눌러 나왔어요', 'local');
+  }
+
   let raf = 0;
-  function needFrame() { return st.timer.status === 'running' || st.sw.running; }
+  function needFrame() { return anyTimerRunning() || st.sw.running; }
   function frame() {
     raf = 0;
     checkExpiry();
@@ -649,7 +962,8 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   }
   function ensureFrame() { if (!raf) raf = requestAnimationFrame(frame); }
   function checkExpiry() {
-    if (st.timer.status === 'running' && Date.now() >= st.timer.endAt) fireTimer();
+    const due = st.timers.filter(t => t.status === 'running' && Date.now() >= t.endAt);
+    due.forEach(t => fireTimer(t));
   }
   setInterval(checkExpiry, 400);
   document.addEventListener('visibilitychange', () => {
@@ -692,7 +1006,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     chime();
     clearInterval(chimeTimer);
     chimeTimer = setInterval(() => {
-      if (!st.alarm.active) { stopAlarmSound(); return; }
+      if (!alarmActive()) { stopAlarmSound(); return; }
       if (Date.now() - chimeStart > 60000) { stopAlarmSound(); return; }
       chime();
     }, 1700);
@@ -702,18 +1016,28 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   }
   document.addEventListener('pointerdown', () => {
     unlockAudio();
-    if (pendingAudio && st.alarm.active) startAlarmSound();
+    if (pendingAudio && alarmActive()) startAlarmSound();
   }, { passive: true });
 
   /* ── TTS ─────────────────────────────────────────────── */
+  /* 말하는 동안 마이크를 잠깐 닫고, 끝나면 조금 쉬었다 다시 듣는다(자기 목소리 오인식 방지) */
   function speak(text) {
     if (!st.settings.voice || !text || !window.speechSynthesis) return;
     try {
+      if (cook.on) cookMute();
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'ko-KR'; u.rate = 1.04; u.pitch = 1;
+      let done = false, fb = 0;
+      const finish = () => {
+        if (done) return;
+        done = true; clearTimeout(fb);
+        if (cook.on) { cook.echoUntil = Date.now() + 450; cookUnmute(); }
+      };
+      u.onend = finish; u.onerror = finish;
+      fb = setTimeout(finish, 700 + text.length * 170);
       speechSynthesis.speak(u);
-    } catch (e) { }
+    } catch (e) { if (cook.on) cookUnmute(); }
   }
 
   /* ── 알림 ────────────────────────────────────────────── */
@@ -726,54 +1050,136 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   async function notifyEnd(label) {
     if (!st.settings.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
     const opts = {
-      body: (label ? label + ' · ' : '') + '시간 다 됐어요. 앱을 열어 알람을 꺼 주세요.',
+      body: label ? label + ' 완료되었습니다. 앱을 열어 알람을 꺼 주세요.' : '타이머가 완료되었습니다. 앱을 열어 알람을 꺼 주세요.',
       tag: 'vt-timer', renotify: true, requireInteraction: true, silent: false,
       icon: './icons/icon-192.png', badge: './icons/favicon-32.png',
       data: { url: location.href }, vibrate: [240, 120, 240, 120, 240]
     };
     try {
       const reg = await navigator.serviceWorker.getRegistration();
-      if (reg) await reg.showNotification('타이머 끝', opts);
-      else new Notification('타이머 끝', opts);
+      if (reg) await reg.showNotification(label ? label + ' 완료' : '타이머 끝', opts);
+      else new Notification(label ? label + ' 완료' : '타이머 끝', opts);
     } catch (e) { }
   }
 
   /* ── 화면 켜짐 유지 ──────────────────────────────────── */
   let wake = null;
   async function refreshWake() {
-    const need = !!st.settings.wake && (st.timer.status === 'running' || st.alarm.active || st.sw.running);
-    if (!('wakeLock' in navigator)) { syncPills(); return; }
-    try {
-      if (need && !wake) {
-        wake = await navigator.wakeLock.request('screen');
-        wake.addEventListener('release', () => { wake = null; syncPills(); });
-      } else if (!need && wake) {
-        await wake.release(); wake = null;
-      }
-    } catch (e) { wake = null; }
+    const running = anyTimerRunning() || alarmActive() || st.sw.running;
+    const need = (!!st.settings.wake && running) || cook.on;
+    let held = false;
+    if (need && 'wakeLock' in navigator) {
+      try {
+        if (!wake) {
+          wake = await navigator.wakeLock.request('screen');
+          wake.addEventListener('release', () => { wake = null; syncPills(); });
+        }
+        held = !!wake;
+      } catch (e) { wake = null; }
+    } else if (!need && wake) {
+      try { await wake.release(); } catch (e) { }
+      wake = null;
+    }
+    if (need && !held) startKeepAlive();
+    else if (!need) stopKeepAlive();
     syncPills();
   }
+
+  /* Wake Lock을 못 쓰는 기기·순간을 위한 무음 keep-alive 폴백 */
+  function silentWavUrl() {
+    if (hold.url) return hold.url;
+    try {
+      const rate = 8000, n = rate, buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf);
+      const w = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+      w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+      dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+      dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true);
+      dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+      w(36, 'data'); dv.setUint32(40, n * 2, true);
+      hold.url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    } catch (e) { hold.url = ''; }
+    return hold.url;
+  }
+  function startKeepAlive() {
+    if (hold.active) return;
+    hold.active = true;
+    try {
+      unlockAudio();
+      if (AC) {
+        if (AC.state === 'suspended') AC.resume();
+        if (!hold.osc) {
+          const o = AC.createOscillator(), g = AC.createGain();
+          o.type = 'sine'; o.frequency.value = 60;
+          g.gain.value = 0.0001;
+          o.connect(g); g.connect(AC.destination); o.start();
+          hold.osc = o; hold.gain = g;
+        }
+      }
+    } catch (e) { }
+    try {
+      if (!hold.media) {
+        const a = document.createElement('audio');
+        const src = silentWavUrl();
+        if (src) { a.src = src; a.loop = true; a.volume = 0.001; a.setAttribute('playsinline', ''); a.style.display = 'none'; document.body.appendChild(a); }
+        hold.media = a.src ? a : null;
+      }
+      if (hold.media) { const p = hold.media.play(); if (p && p.catch) p.catch(() => { }); }
+    } catch (e) { }
+  }
+  function stopKeepAlive() {
+    if (hold.osc) { try { hold.osc.stop(); hold.osc.disconnect(); } catch (e) { } hold.osc = null; hold.gain = null; }
+    if (hold.media) { try { hold.media.pause(); } catch (e) { } }
+    hold.active = false;
+  }
+
   function syncPills() {
-    el.wakePill.hidden = !wake;
+    const held = !!wake || hold.active;
+    el.wakePill.hidden = !held;
+    el.wakePill.innerHTML = '<i class="dot2"></i>' + (wake ? '화면 켜짐 유지' : '화면 유지 · 대체 방식');
     el.alarmPill.hidden = !(st.settings.notify && 'Notification' in window && Notification.permission === 'granted');
     el.llmHint.hidden = llmOn();
+    el.cookPill.hidden = !cook.on;
+    el.cookPill.innerHTML = '<i class="dot2"></i>' + (cook.paused ? '요리 모드 · 잠깐 멈춤' : '요리 모드 · 듣는 중');
   }
 
   /* ── 알람 화면 ───────────────────────────────────────── */
-  function showAlarm() {
-    el.alarm.hidden = false;
-    const bits = [];
-    if (st.alarm.label) bits.push(st.alarm.label);
-    if (st.alarm.durationMs) bits.push(VTNLU.fmtKo(st.alarm.durationMs) + ' 타이머');
-    el.alarmLabel.textContent = bits.join(' · ') || '타이머';
-    setListenText(st.settings.autoMic ? '마이크 대기 중 · “알았어”라고 해도 꺼져요' : '마이크 대기가 꺼져 있어요 · 버튼으로 꺼 주세요');
+  /* 알람은 완료된 타이머 목록이다. 도는 타이머가 없을 때만 화면을 다 덮고,
+     다른 타이머가 아직 돌아가면 분할 화면 안 칸이 알람 상태가 된다. */
+  function alarmOverlayShouldShow() {
+    return alarmActive() && !anyTimerRunning() && !st.sw.running;
   }
+  function syncAlarmUI() {
+    const show = alarmOverlayShouldShow();
+    if (show) {
+      const a = st.alarms[0];
+      const many = st.alarms.length > 1;
+      el.alarmKicker.textContent = many ? 'TIME UP ×' + st.alarms.length : 'TIME UP';
+      el.alarmTitle.textContent = a.label ? a.label + ' 완료' : '시간 다 됐어요';
+      const bits = [];
+      if (a.label) bits.push(a.label);
+      if (a.durationMs) bits.push(VTNLU.fmtKo(a.durationMs) + ' 타이머');
+      el.alarmLabel.textContent = bits.join(' · ') || '타이머';
+      el.alarm.hidden = false;
+      setListenText(cook.on ? '요리 모드로 듣는 중 · “알았어”라고 해도 꺼져요'
+        : (st.settings.autoMic ? '마이크 대기 중 · “알았어”라고 해도 꺼져요' : '마이크 대기가 꺼져 있어요 · 버튼으로 꺼 주세요'));
+    } else {
+      el.alarm.hidden = true;
+      if (recMode === 'alarm') stopAlarmListen();
+    }
+  }
+  function showAlarm() { syncAlarmUI(); }
   function hideAlarm() { el.alarm.hidden = true; stopAlarmListen(); }
-  function dismissAlarm() {
-    if (!st.alarm.active) return false;
-    st.alarm = { active: false, at: Date.now(), label: '' };
-    stopAlarmSound(); hideAlarm();
+  function dismissAlarm(label) {
+    if (!alarmActive()) return false;
+    const q = VTNLU.normalize(label || '');
+    if (q) {
+      const i = st.alarms.findIndex(a => a.label && VTNLU.normalize(a.label).indexOf(q) >= 0);
+      if (i >= 0) st.alarms.splice(i, 1); else st.alarms.length = 0;
+    } else st.alarms.length = 0;
+    if (!st.alarms.length) stopAlarmSound();
+    syncAlarmUI();
     save(); paint(); refreshWake();
+    if (cook.on && !st.settings.voice) cookUnmute();   /* 음성 피드백이 꺼져 있을 때만 직접 재개 */
     if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
       navigator.serviceWorker.getRegistration().then(r => r && r.getNotifications({ tag: 'vt-timer' }).then(ns => ns.forEach(n => n.close()))).catch(() => { });
     }
@@ -849,8 +1255,8 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     };
     r.onend = () => {
       rec = null; recMode = '';
-      if (mode === 'alarm' && st.alarm.active && st.settings.autoMic && !micDenied) {
-        setTimeout(() => { if (st.alarm.active && st.settings.autoMic && !rec) startRec('alarm'); }, 320);
+      if (mode === 'alarm' && alarmActive() && st.settings.autoMic && !micDenied && !cook.on) {
+        setTimeout(() => { if (alarmActive() && st.settings.autoMic && !rec && !cook.on) startRec('alarm'); }, 320);
       } else {
         setMic(false);
       }
@@ -869,6 +1275,122 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   }
   function stopAlarmListen() { if (recMode === 'alarm') stopRec(); }
 
+  /* ── 요리 모드: 버튼 한 번으로 끈끈한 음성 대기 ─────── */
+  function setCookUI() {
+    const on = cook.on;
+    el.cookBtn.classList.toggle('live', on);
+    el.cookBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    el.cookTitle.textContent = on ? '요리 끝' : '요리 시작';
+    el.cookSub.textContent = on
+      ? (cook.paused ? '말소리를 알아듣는 중이에요' : '듣는 중 · 말로 조작하세요')
+      : '한 번 누르면 말로만 조작 · 화면 꺼짐 방지';
+    el.cookLive.textContent = cook.paused ? '잠깐 멈춤' : '듣는 중';
+    syncPills();
+  }
+  function cookListen() {
+    if (!cook.on || cook.paused || cook.denied || cook.rec) return;
+    if (!SR) return;
+    const wait = cook.cooldownUntil - Date.now();
+    if (wait > 0) {
+      clearTimeout(cook.restart);
+      cook.restart = setTimeout(cookListen, wait + 30);
+      return;
+    }
+    let r;
+    try { r = new SR(); } catch (e) { return; }
+    r.lang = 'ko-KR';
+    r.continuous = true;
+    r.interimResults = false;
+    r.maxAlternatives = 1;
+    r.onresult = e => {
+      if (!cook.on || cook.paused) return;
+      let txt = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i];
+        if (res.isFinal) txt += res[0].transcript;
+      }
+      txt = txt.trim();
+      if (!txt) return;
+      const now = Date.now();
+      if (now < cook.echoUntil) return;                    /* TTS 자기 목소리 */
+      if (txt === cook.lastText && now - cook.lastAt < 1200) return;
+      cook.lastText = txt; cook.lastAt = now;
+      handleUtterance(txt, 'voice');
+    };
+    r.onerror = e => {
+      const err = (e && e.error) || '';
+      if (err === 'not-allowed' || err === 'service-not-allowed') {
+        cook.denied = true; micDenied = true;
+        logLine('마이크 권한이 없어 요리 모드를 껐어요', 'local');
+        cookStop(true);
+        return;
+      }
+      if (err === 'network') cook.cooldownUntil = Date.now() + 1200;
+    };
+    r.onend = () => {
+      if (cook.rec === r) cook.rec = null;
+      if (cook.on && !cook.paused && !cook.denied) {
+        clearTimeout(cook.restart);
+        cook.restart = setTimeout(cookListen, 260);      /* 끝나면 바로 다시 듣기 */
+      }
+    };
+    try { r.start(); } catch (e) {
+      cook.rec = null;
+      clearTimeout(cook.restart);
+      cook.restart = setTimeout(cookListen, 600);
+      return;
+    }
+    cook.rec = r;
+  }
+  function cookMute() {
+    if (!cook.on) return;
+    cook.paused = true;
+    clearTimeout(cook.restart);
+    const r = cook.rec; cook.rec = null;
+    if (r) { try { r.onend = null; r.onresult = null; r.onerror = null; r.abort(); } catch (e) { } }
+    setCookUI();
+  }
+  function cookUnmute() {
+    if (!cook.on) return;
+    cook.paused = false;
+    cook.cooldownUntil = Date.now() + 300;               /* 짧은 추돌 방지 */
+    clearTimeout(cook.restart);
+    cook.restart = setTimeout(cookListen, 320);
+    setCookUI();
+  }
+  function cookStart() {
+    if (cook.on) return true;
+    if (!SR) {
+      logLine('이 브라우저는 음성 인식이 없어요 · 아래에 글로 쳐 주세요', 'local');
+      speak('이 브라우저에서는 음성 인식을 쓸 수 없어요');
+      return false;
+    }
+    cook.on = true; cook.paused = false; cook.denied = false;
+    cook.cooldownUntil = 0; cook.echoUntil = 0; cook.lastText = ''; cook.lastAt = 0;
+    unlockAudio();
+    setCookUI();
+    /* 버튼 클릭 제스처 안에서 바로 화면 켜짐 유지 요청 + 폴백 가동 */
+    refreshWake();
+    if (!('wakeLock' in navigator)) startKeepAlive();
+    logLine('요리 모드 시작 · 말로만 조작해요', 'local');
+    speak('요리 모드 시작할게요. 말로 알려주세요');   /* TTS 끝나면 저절로 듣기 시작 */
+    cookListen();
+    paint();
+    return true;
+  }
+  function cookStop(silent) {
+    const was = cook.on;
+    cook.on = false; cook.paused = false;
+    clearTimeout(cook.restart); cook.restart = 0;
+    const r = cook.rec; cook.rec = null;
+    if (r) { try { r.onend = null; r.onresult = null; r.onerror = null; r.abort(); } catch (e) { } }
+    stopKeepAlive();
+    setCookUI();
+    refreshWake();
+    paint();
+    return was;
+  }
+
   /* ── 로그 ────────────────────────────────────────────── */
   const BADGE = { llm: 'LLM 해석', local: '로컬 해석' };
   function logLine(msg, source, note) {
@@ -886,17 +1408,20 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   /* ── LLM 해석 ────────────────────────────────────────── */
   function llmOn() {
     const p = st.settings.provider;
+    if (p === 'free') return true;
     return (p === 'openai' || p === 'gemini') && !!keys[p];
   }
   function llmModel() {
     const p = st.settings.provider;
-    return p === 'gemini' ? st.settings.geminiModel : st.settings.openaiModel;
+    if (p === 'gemini') return st.settings.geminiModel;
+    if (p === 'free') return st.settings.freeModel || 'openai';
+    return st.settings.openaiModel;
   }
   async function llmInterpret(text) {
     const p = st.settings.provider;
     const req = VTLLM.buildRequest(p, llmModel(), keys[p], text, llmCtx());
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 9000);
+    const timer = setTimeout(() => ctrl.abort(), 8000);
     let res;
     try {
       res = await fetch(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body), signal: ctrl.signal });
@@ -918,24 +1443,61 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     let say = it.say || '';
 
     switch (it.kind) {
-      case 'timer.start':
-        startTimer(it.durationMs, it.label || '');
-        if (!say) say = VTNLU.fmtKo(it.durationMs) + ' 타이머' + (it.label ? ', ' + it.label : '') + ' 시작할게요';
+      case 'timer.start': {
+        const r = startTimer(it.durationMs, it.label || '');
+        if (!r.ok) {
+          msg = '타이머는 최대 ' + MAX_ITEMS + '개까지예요';
+          say = '타이머는 최대 ' + MAX_ITEMS + '개까지예요. 하나 끝내고 다시 말해 주세요';
+        } else if (r.replaced) {
+          msg = '타이머 ' + clock(it.durationMs) + '로 다시 맞춤' + (it.label ? ' · ' + it.label : '');
+          say = (it.label ? it.label + ' ' : '') + VTNLU.fmtKo(it.durationMs) + '로 다시 맞췄어요';
+        } else {
+          if (!say) say = (it.label ? it.label + ' ' : '') + VTNLU.fmtKo(it.durationMs) + ' 타이머 시작할게요';
+        }
         break;
-      case 'timer.pause': pauseTimer(); break;
-      case 'timer.resume': resumeTimer(); break;
-      case 'timer.cancel': cancelTimer(); break;
-      case 'timer.reset': cancelTimer(); break;
-      case 'timer.add':
-        if (!addTime(it.durationMs)) { msg = '돌아가는 타이머가 없어요'; say = '지금은 더할 타이머가 없어요'; }
+      }
+      case 'timer.pause': {
+        const t = pauseTimer(it.label);
+        if (!t) { msg = '멈출 타이머가 없어요'; say = '지금은 멈출 타이머가 없어요'; }
+        else if (it.label) say = it.label + ' 타이머를 멈췄어요';
         break;
-      case 'timer.status':
-        msg = st.timer.status === 'idle' ? '타이머 없음' : clock(timerLeft()) + ' 남음';
-        say = st.timer.status === 'idle' ? '지금은 타이머가 없어요' : VTNLU.fmtKo(timerLeft()) + ' 남았어요';
+      }
+      case 'timer.resume': {
+        const t = resumeTimer(it.label);
+        if (!t) { msg = '재개할 타이머가 없어요'; say = '지금은 이어갈 타이머가 없어요'; }
+        else if (it.label) say = it.label + ' 타이머를 이어갈게요';
         break;
+      }
+      case 'timer.cancel': {
+        const t = cancelTimer(it.label);
+        if (!t) { msg = '취소할 타이머가 없어요'; say = '지금은 취소할 타이머가 없어요'; }
+        else say = (t.label ? t.label + ' ' : '') + '타이머를 취소했어요';
+        break;
+      }
+      case 'timer.reset': {
+        const n = cancelAllTimers();
+        if (!n) { msg = '타이머 없음'; say = '지금은 타이머가 없어요'; }
+        break;
+      }
+      case 'timer.add': {
+        const t = addTime(it.durationMs, it.label);
+        if (!t) { msg = '돌아가는 타이머가 없어요'; say = '지금은 더할 타이머가 없어요'; }
+        else say = (t.label ? t.label + ' ' : '') + VTNLU.fmtKo(it.durationMs) + ' 더했어요';
+        break;
+      }
+      case 'timer.status': {
+        if (!st.timers.length) { msg = '타이머 없음'; say = '지금은 타이머가 없어요'; break; }
+        const prim = primaryTimer();
+        msg = st.timers.map(x => (x.label ? x.label + ' ' : '') + clock(timerLeft(x))).join(' · ');
+        say = (prim.label ? prim.label + ' ' : '') + VTNLU.fmtKo(timerLeft(prim)) + ' 남았어요' +
+          (st.timers.length > 1 ? ', ' + st.timers.length + '개 돌아가는 중' : '');
+        break;
+      }
       case 'timer.needDuration':
         msg = it.log || '시간이 필요해요'; break;
-      case 'stopwatch.start': swStart(); break;
+      case 'stopwatch.start':
+        if (!swStart() && !st.sw.running) { msg = '타이머는 최대 ' + MAX_ITEMS + '개까지예요'; say = '타이머는 최대 ' + MAX_ITEMS + '개까지예요'; }
+        break;
       case 'stopwatch.pause': swPause(); break;
       case 'stopwatch.lap': {
         const lap = swLap();
@@ -945,18 +1507,28 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
       }
       case 'stopwatch.reset': swReset(); break;
       case 'alarm.dismiss': {
-        if (!dismissAlarm()) { msg = '울리는 알람이 없어요'; say = '지금은 끌 알람이 없어요'; }
-        else { msg = '알람 끄기'; if (!say) say = '알람을 껐어요'; }
+        if (!dismissAlarm(it.label)) { msg = '울리는 알람이 없어요'; say = '지금은 끌 알람이 없어요'; }
+        else { msg = '알람 끄기' + (it.label ? ' · ' + it.label : ''); if (!say) say = '알람을 껐어요'; }
         break;
       }
       case 'alarm.snooze': {
-        const label = st.alarm.label;
+        const a = st.alarms[0] || {};
+        const label = it.label || a.label || '';
         dismissAlarm();
-        startTimer(it.durationMs, label);
-        say = VTNLU.fmtKo(it.durationMs) + ' 더 있을게요';
-        msg = '스누즈 ' + clock(it.durationMs);
+        const r = startTimer(it.durationMs, label);
+        say = (label ? label + ' ' : '') + VTNLU.fmtKo(it.durationMs) + ' 더 있을게요';
+        msg = '스누즈 ' + clock(it.durationMs) + (r.ok ? '' : ' · 자리가 없어요');
         break;
       }
+      case 'cook.start':
+        if (cook.on) { msg = '이미 요리 모드예요'; say = '요리 모드는 이미 켜져 있어요'; }
+        else if (!cookStart()) { msg = '음성 인식을 열 수 없어요'; say = ''; }
+        else { msg = '요리 모드 시작'; say = ''; }
+        break;
+      case 'cook.stop':
+        if (cookStop()) { msg = '요리 모드 끔'; if (!say) say = '요리 모드를 껐어요'; }
+        else { msg = '요리 모드가 꺼져 있어요'; say = '지금은 요리 모드가 꺼져 있어요'; }
+        break;
       case 'nothing':
         msg = it.log || '할 일 없음'; break;
       case 'help':
@@ -986,6 +1558,12 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
       return;
     }
 
+    /* 정형 명령은 LLM을 거치지 않고 바로 (무료 API 한도·지연 절약) */
+    if (llmOn() && LOCAL_FAST[local.kind]) {
+      runIntent(local, 'local', t);
+      return;
+    }
+
     if (llmOn()) {
       el.logBadge.textContent = 'LLM 해석';
       el.logBadge.className = 'badge llm';
@@ -997,6 +1575,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
       } catch (err) {
         window.__VT_LAST_ERR = { name: err.name, message: String(err.message || ''), status: err.status || 0 };
         const note = (err.status === 400 || err.status === 401 || err.status === 403) ? '키 거부(' + err.status + ') → 로컬' :
+          (err.status === 402 || err.status === 429) ? '무료 LLM 한도(' + err.status + ') → 로컬' :
           (err.name === 'AbortError' ? '시간 초과 → 로컬' : 'LLM 연결 안 됨 → 로컬');
         runIntent(Object.assign({}, local, { note: note }), 'local', t);
         return;
@@ -1023,24 +1602,64 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     if (!b) return;
     unlockAudio();
     const ms = Number(b.dataset.min) * 60000;
-    startTimer(ms, '');
+    const r = startTimer(ms, '');
+    if (!r.ok) { logLine('타이머는 최대 ' + MAX_ITEMS + '개까지예요', 'local'); speak('타이머는 최대 ' + MAX_ITEMS + '개까지예요'); return; }
     logLine('타이머 ' + clock(ms) + ' 시작', 'local');
     speak(VTNLU.fmtKo(ms) + ' 타이머 시작할게요');
   };
   el.tMain.onclick = () => {
     unlockAudio();
-    if (st.timer.status === 'running') { pauseTimer(); logLine('타이머 일시정지', 'local'); speak('타이머를 멈췄어요'); }
-    else if (st.timer.status === 'paused') { resumeTimer(); logLine('타이머 재개', 'local'); speak('이어서 갈게요'); }
+    const t = primaryTimer();
+    if (!t) return;
+    if (t.status === 'running') { pauseTimer(); logLine('타이머 일시정지', 'local'); speak('타이머를 멈췄어요'); }
+    else { resumeTimer(); logLine('타이머 재개', 'local'); speak('이어서 갈게요'); }
   };
   el.tAdd.onclick = () => {
-    if (addTime(60000)) logLine('1분 더 · ' + clock(timerLeft()) + ' 남음', 'local');
+    const t = addTime(60000);
+    if (t) logLine((t.label ? t.label + ' ' : '') + '1분 더 · ' + clock(timerLeft(t)) + ' 남음', 'local');
   };
   el.tCancel.onclick = () => { cancelTimer(); logLine('타이머 취소', 'local'); speak('타이머를 취소했어요'); };
+
+  /* 요리 모드 버튼 */
+  el.cookBtn.onclick = () => {
+    unlockAudio();
+    if (cook.on) { cookStop(); logLine('요리 모드 끔', 'local'); speak('요리 모드를 껐어요'); }
+    else cookStart();
+  };
+
+  /* 카운트 화면: 길게 누르면 나가기, 극소형 버튼으로 보조 */
+  let lpTimer = 0, lpFrom = null;
+  el.focus.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    lpFrom = { x: e.clientX, y: e.clientY };
+    el.focus.classList.add('pressing');
+    clearTimeout(lpTimer);
+    lpTimer = setTimeout(() => { el.focus.classList.remove('pressing'); exitFocus(); }, 650);
+  }, { passive: true });
+  el.focus.addEventListener('pointermove', e => {
+    if (!lpFrom) return;
+    if (Math.abs(e.clientX - lpFrom.x) > 14 || Math.abs(e.clientY - lpFrom.y) > 14) {
+      clearTimeout(lpTimer); el.focus.classList.remove('pressing');
+    }
+  }, { passive: true });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.focus.addEventListener(t, () => {
+    clearTimeout(lpTimer); el.focus.classList.remove('pressing'); lpFrom = null;
+  }, { passive: true }));
+  el.focus.addEventListener('contextmenu', e => e.preventDefault());
+  el.focusExit.onclick = e => { e.stopPropagation(); exitFocus(); };
+  el.focusRot.onclick = e => {
+    e.stopPropagation();
+    focusLand = !el.focus.classList.contains('land');
+    applyFocusRot();
+  };
+  window.addEventListener('resize', () => { if (focusShown) applyFocusRot(); });
+  window.addEventListener('orientationchange', () => setTimeout(() => { if (focusShown) applyFocusRot(); }, 250));
 
   el.swMain.onclick = () => {
     unlockAudio();
     if (st.sw.running) { swPause(); logLine('스톱워치 정지 · ' + swText(swElapsed()).main + swText(swElapsed()).cs, 'local'); }
-    else { swStart(); logLine('스톱워치 시작', 'local'); }
+    else if (!swStart()) { logLine('타이머는 최대 ' + MAX_ITEMS + '개까지예요', 'local'); speak('타이머는 최대 ' + MAX_ITEMS + '개까지예요'); }
+    else logLine('스톱워치 시작', 'local');
   };
   el.swLap.onclick = () => {
     const lap = swLap();
@@ -1074,10 +1693,10 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   /* 알람 */
   el.dismissBtn.onclick = () => { unlockAudio(); dismissAlarm(); logLine('알람 끄기', 'local'); speak('알람을 껐어요'); };
   el.snoozeBtn.onclick = () => {
-    const label = st.alarm.label;
+    const label = (st.alarms[0] || {}).label || '';
     const ms = 5 * 60000;
     dismissAlarm(); startTimer(ms, label);
-    logLine('스누즈 5분', 'local'); speak('5분 더 있을게요');
+    logLine('스누즈 5분', 'local'); speak((label ? label + ' ' : '') + '5분 더 있을게요');
   };
 
   /* 음성 피드백 토글 */
@@ -1120,6 +1739,8 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
       el.provHint.textContent = k
         ? '문장 해석만 ' + P.label + '에 맡기고, 시간 계산·알람·기록은 브라우저에서 처리해요.'
         : P.label + ' 키를 넣으면 “라면 익을 때쯤” 같은 자유로운 말도 알아들어요.';
+    } else if (p === 'free') {
+      el.provHint.textContent = '키·가입 없이 쓰는 무료 LLM이에요. “파스타 이거 7분 맞춰줘” 같은 말을 해석하고, 붐빌 땐 로컬 규칙으로 바로 넘어가요.';
     } else {
       el.provHint.textContent = '로컬 규칙 파서로만 동작해요. “3분 타이머” 같은 기본 명령은 키 없이도 되고, “라면 익을 때쯤” 같은 자유로운 말은 LLM이 필요해요.';
     }
@@ -1137,6 +1758,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     const b = e.target.closest('button[data-prov]');
     if (!b) return;
     st.settings.provider = b.dataset.prov;
+    st.settings.providerPicked = true;
     el.testState.hidden = true;
     save(); syncSettings();
   };
@@ -1215,19 +1837,16 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   function boot() {
     syncVoiceBtn();
     syncSettings();
+    setCookUI();
     paint();
     renderLaps();
 
-    if (st.timer.status === 'running' && Date.now() >= st.timer.endAt) {
-      /* 앱을 닫아 둔 사이 끝난 타이머 → 바로 알람 */
-      fireTimer();
-    } else if (st.alarm.active) {
-      showAlarm();
+    /* 앱을 닫아 둔 사이 끝난 타이머 → 바로 알람 */
+    checkExpiry();
+    syncAlarmUI();
+    if (alarmActive() && !anyTimerRunning()) {
       startAlarmSound();
-      startAlarmListen();
-    } else {
-      checkExpiry();
-      el.alarm.hidden = true;
+      if (!cook.on) startAlarmListen();
     }
     ensureFrame();
     refreshWake();
@@ -1237,11 +1856,13 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     try {
       const q = new URLSearchParams(location.search);
       if (q.get('m') === 'sw') setTab('sw');
+      if (q.get('rot') === 'land') focusLand = true;
+      else if (q.get('rot') === 'port') focusLand = false;
       const tsec = Number(q.get('t'));
       if (tsec > 0 && tsec <= 86400) {
         setTab('timer');
-        startTimer(tsec * 1000, '');
-        logLine('타이머 ' + clock(tsec * 1000) + ' 시작', 'local');
+        const r = startTimer(tsec * 1000, q.get('l') || '');
+        if (r.ok) logLine('타이머 ' + clock(tsec * 1000) + ' 시작', 'local');
       }
     } catch (e) { }
 
@@ -1249,6 +1870,9 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').then(syncPills).catch(() => { });
       });
+    }
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { if (focusShown) fitFocus(); }).catch(() => { });
     }
   }
 
@@ -1265,9 +1889,22 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
     dismiss: dismissAlarm,
     llmOn: llmOn,
     setKey: (p, k) => { st.settings.provider = p; keys[p] = k; save(); saveKeys(); syncSettings(); },
+    setProvider: p => { st.settings.provider = p; st.settings.providerPicked = true; save(); syncSettings(); },
+    timers: () => st.timers.map(t => ({ id: t.id, label: t.label, status: t.status, left: timerLeft(t) })),
+    alarms: () => st.alarms.slice(),
     clearKey: p => { keys[p] = ''; saveKeys(); syncSettings(); },
     llmInterpret: llmInterpret,
-    lastError: () => window.__VT_LAST_ERR || null
+    lastError: () => window.__VT_LAST_ERR || null,
+    cookStart: cookStart,
+    cookStop: cookStop,
+    cookState: () => ({ on: cook.on, paused: cook.paused, denied: cook.denied, listening: !!cook.rec }),
+    hold: () => ({ wakeLock: !!wake, keepAlive: hold.active, need: (!!st.settings.wake && (anyTimerRunning() || alarmActive() || st.sw.running)) || cook.on }),
+    focus: () => ({ shown: focusShown, land: el.focus.classList.contains('land'), dismissed: focusDismissed, cells: el.focusGrid.children.length, key: focusKey }),
+    exitFocus: exitFocus,
+    setRot: v => { focusLand = v; applyFocusRot(); },
+    fire: t => fireTimer(t),
+    swStart: swStart,
+    swState: () => Object.assign({}, st.sw)
   };
 
   boot();
