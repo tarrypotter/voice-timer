@@ -118,9 +118,9 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
 .note b{color:var(--muted);font-weight:700}
 
 /* 스톱워치 */
-.sw-wrap{width:100%;display:flex;flex-direction:column;align-items:center;padding-top:10px}
+.sw-wrap{width:100%;display:flex;flex-direction:column;align-items:center;padding-top:2px}
 .sw-time{font-size:clamp(44px,15vw,60px);font-weight:250;letter-spacing:-.03em;font-variant-numeric:tabular-nums;
-  font-feature-settings:"tnum" 1;line-height:1.1;margin:26px 0 2px}
+  font-feature-settings:"tnum" 1;line-height:1.1;margin:18px 0 2px}
 .sw-time small{font-size:.44em;font-weight:400;color:var(--muted);letter-spacing:0;margin-left:2px}
 .sw-sub{font-size:12.5px;color:var(--muted);margin-bottom:4px}
 .laps{list-style:none;margin:16px 0 0;padding:0;width:100%;display:flex;flex-direction:column;gap:0}
@@ -285,7 +285,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
       <div class="controls" id="tControls" hidden>
         <button class="btn primary grow" id="tMain"><svg class="ico" viewBox="0 0 24 24" id="tMainIco"><path d="M9 5.5v13M15 5.5v13"/></svg><span id="tMainLab">일시정지</span></button>
         <button class="btn" id="tAdd">+1분</button>
-        <button class="btn warn" id="tCancel"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button class="btn warn" id="tCancel" aria-label="타이머 취소"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
 
       <div class="statusline" id="statusline">
@@ -306,7 +306,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
         <div class="controls">
           <button class="btn primary grow" id="swMain"><svg class="ico" viewBox="0 0 24 24" id="swMainIco"><path d="M8 5.5l11 6.5-11 6.5z"/></svg><span id="swMainLab">시작</span></button>
           <button class="btn" id="swLap"><svg class="ico" viewBox="0 0 24 24"><path d="M6 4v16M6 5h12l-2.4 3.6L18 12H6"/></svg>랩</button>
-          <button class="btn ghost" id="swReset"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button>
+          <button class="btn ghost" id="swReset" aria-label="스톱워치 초기화"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button>
         </div>
         <ul class="laps" id="laps"><li class="empty">랩을 찍으면 여기에 쌓여요</li></ul>
       </div>
