@@ -1,0 +1,98 @@
+/* 보이스 타이머 — 서비스워커
+   - 앱 셸·모듈·아이콘은 설치할 때 미리 캐시
+   - HTML은 네트워크 우선(새 버전 유지), 실패하면 캐시
+   - 나머지 같은 출처 파일은 캐시 우선
+   - LLM API(다른 출처) 요청은 건드리지 않고 그대로 통과
+   버전 키를 올리면 이전 캐시는 activate에서 지운다. */
+const VERSION = 'voice-timer-v1';
+const SHELL = [
+  './',
+  './index.html',
+  './nlu.js',
+  './llm.js',
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon-180.png',
+  './icons/favicon-32.png'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(VERSION);
+    await Promise.all(SHELL.map(url =>
+      cache.add(new Request(url, { cache: 'reload' })).catch(() => {})
+    ));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter(k => k.startsWith('voice-timer-') && k !== VERSION)
+      .map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', event => {
+  if (event.data === 'SKIP_WAITING') self.skipWaiting();
+});
+
+async function putSafe(cache, request, response) {
+  try { await cache.put(request, response.clone()); } catch (e) { /* no-store 등 */ }
+}
+
+async function handle(request) {
+  const cache = await caches.open(VERSION);
+  const url = new URL(request.url);
+
+  if (url.origin !== self.location.origin) return fetch(request);
+
+  const isDoc = request.mode === 'navigate' ||
+    (request.headers.get('accept') || '').includes('text/html');
+
+  if (isDoc) {
+    try {
+      const fresh = await fetch(request);
+      if (fresh && fresh.ok) await putSafe(cache, request, fresh);
+      return fresh;
+    } catch (e) {
+      return (await cache.match(request)) || (await cache.match('./index.html')) || Response.error();
+    }
+  }
+
+  const hit = await cache.match(request, { ignoreSearch: false });
+  if (hit) return hit;
+  try {
+    const res = await fetch(request);
+    if (res && res.ok) await putSafe(cache, request, res);
+    return res;
+  } catch (e) {
+    return Response.error();
+  }
+}
+
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(handle(event.request));
+});
+
+/* 알림을 누르면 열려 있는 앱으로 이동 */
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of all) {
+      if (c.url.indexOf(self.registration.scope) === 0) {
+        await c.focus();
+        return;
+      }
+    }
+    await self.clients.openWindow(target);
+  })());
+});

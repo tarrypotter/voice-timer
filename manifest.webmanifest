@@ -1,0 +1,25 @@
+{
+  "name": "보이스 타이머 · 스톱워치",
+  "short_name": "보이스 타이머",
+  "description": "말로 맞추는 타이머와 스톱워치. 자연어 해석만 AI가 맡고, 카운트다운·알람·기록은 브라우저 안에서 계산합니다.",
+  "lang": "ko-KR",
+  "dir": "ltr",
+  "id": "/voice-timer/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#070B10",
+  "theme_color": "#070B10",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "3분 타이머", "short_name": "3분", "url": "./?t=180", "description": "3분 타이머 바로 시작" },
+    { "name": "스톱워치", "short_name": "스톱워치", "url": "./?m=sw", "description": "스톱워치 탭으로 열기" }
+  ]
+}
