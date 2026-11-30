@@ -80,6 +80,8 @@ t('모르는 말', '그거 그냥 해줘', idle, { kind: 'unknown' });
 t('빈 말', '   ', idle, { kind: 'empty' });
 t('도움말', '도움말', idle, { kind: 'help' });
 t('아무것도 없이 꺼', '꺼줘', idle, { kind: 'nothing' });
+t('시간 없는 알려줘', '라면 익을 때쯤 알려줘', idle, { kind: 'timer.needDuration' });
+t('남은 시간 질문', '타이머 얼마나 남았어', run, { kind: 'timer.status' });
 
 /* ── 표기 ────────────────────────────────────────────────── */
 function eq(label, got, want) {
