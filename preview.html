@@ -15,6 +15,7 @@
 <div id="cap"></div>
 <script>
   var q = new URLSearchParams(location.search);
+  document.getElementById('f').src = './index.html?pv=1&t=' + Date.now();
   var w = Number(q.get('w') || 390), h = Number(q.get('h') || 844);
   var f = document.getElementById('f');
   f.style.width = w + 'px';

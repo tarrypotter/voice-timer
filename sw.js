@@ -4,7 +4,7 @@
    - 나머지 같은 출처 파일은 캐시 우선
    - LLM API(다른 출처) 요청은 건드리지 않고 그대로 통과
    버전 키를 올리면 이전 캐시는 activate에서 지운다. */
-const VERSION = 'voice-timer-v7';
+const VERSION = 'voice-timer-v8';
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&display=swap';
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 const SHELL = [
@@ -73,7 +73,8 @@ async function handle(request) {
 
   if (isDoc) {
     try {
-      const fresh = await fetch(request);
+      /* HTML은 HTTP 캐시를 건너뛰고 항상 최신을 받아 둔다(배포 직후 갱신) */
+      const fresh = await fetch(request, { cache: 'no-store' });
       if (fresh && fresh.ok) await putSafe(cache, request, fresh);
       return fresh;
     } catch (e) {
