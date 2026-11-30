@@ -70,6 +70,7 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
   padding:8px 16px 4px;display:flex;flex-direction:column}
 .pane{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;padding:6px 0 10px}
 .pane[hidden]{display:none}
+#paneSw{justify-content:flex-start}
 
 /* 다이얼 */
 .dial{position:relative;width:min(70vw,280px);aspect-ratio:1;margin:6px auto 0;flex:0 0 auto}
@@ -97,7 +98,8 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
 .controls{display:flex;gap:8px;justify-content:center;margin:14px 0 0;width:100%;flex:0 0 auto}
 .controls[hidden]{display:none}
 .btn{border:1px solid var(--line2);background:#121B25;color:var(--ink);font-size:14px;font-weight:700;
-  padding:12px 16px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:0}
+  padding:12px 16px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:0;
+  white-space:nowrap}
 .btn .ico{width:17px;height:17px}
 .btn:active{transform:scale(.985);background:#18242F}
 .btn.primary{background:linear-gradient(180deg,#2BD8BC,#16A88D);color:#04211C;border-color:#3BE7CB}
