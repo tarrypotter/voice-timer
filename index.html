@@ -167,10 +167,11 @@ main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-beh
              radial-gradient(120% 90% at 50% 100%,#2A0F08 0%,#0B0605 70%)}
 .alarm[hidden]{display:none}
 .alarm::before,.alarm::after{content:"";position:absolute;left:50%;top:50%;width:min(78vw,340px);aspect-ratio:1;
-  border-radius:50%;border:1px solid rgba(255,192,97,.35);transform:translate(-50%,-50%);animation:ripple 2.4s infinite}
+  border-radius:50%;border:1px solid rgba(255,192,97,.35);transform:translate(-50%,-50%);animation:ripple 2.4s infinite;
+  pointer-events:none}
 .alarm::after{animation-delay:1.2s}
 @keyframes ripple{0%{transform:translate(-50%,-50%) scale(.6);opacity:.9}100%{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
-.alarm-body{position:relative;text-align:center;width:100%;max-width:360px}
+.alarm-body{position:relative;z-index:1;text-align:center;width:100%;max-width:360px}
 .alarm-kicker{font-size:11px;font-weight:800;letter-spacing:.18em;color:var(--amber);margin:0 0 6px}
 .alarm h2{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:0 0 6px;color:#FFF3E2}
 .alarm-label{font-size:14px;color:#D9B79A;margin:0 0 20px;min-height:20px}
