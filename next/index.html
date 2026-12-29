@@ -519,6 +519,10 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
   .tabs{position:absolute;top:calc(env(safe-area-inset-top) + 2px);left:170px;right:150px;margin:0;z-index:2}.tab{min-height:36px}
 }
 @media (min-width:1000px) and (min-height:620px){.tabs{width:480px}.listpane{max-width:900px;margin:0}.pane.listpane{padding-top:22px}}
+.logsum{flex-wrap:wrap}.logsum b,.logsum span,.padv span{white-space:nowrap}
+#swCopy{margin-top:12px}
+@media (max-width:360px){.padv{gap:9px;font-size:12px}.padv b{font-size:34px}.rtstep .num{width:42px;height:46px}.rtstep{gap:4px}.rtstep .icon-btn{width:34px}.logsum b{font-size:22px}.logsum span{margin-right:10px}.brand h1{font-size:15px}.chip.recent{gap:4px}}
+@media (hover:hover) and (pointer:fine){.sheet{scrollbar-width:thin}}
 </style>
 </head>
 <body>
@@ -1144,7 +1148,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     const card = (r, my, i) => '<div class="rtcard"><button class="rtgo" data-rt="' + (my ? 'my' + i : r.id) + '"><b>' + esc(r.name) + '</b><span>' + esc(routineSub(r)) + '</span></button><span class="rttime">' + fmtTotal(routineTotal(r)) + '</span><button class="icon-btn" data-rtedit="' + (my ? 'my' + i : r.id) + '" aria-label="' + esc(r.name) + ' 고치기"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20l4.200-1 10-10a2.100 2.100 0 0 0-3-3l-10 10z"/></svg></button></div>';
     $('#rtList').innerHTML = st.routines.map((r, i) => card(r, true, i)).join('') + PRESETS.map(r => card(r)).join('');
   }
-  function fmtTotal(ms) { const m = Math.round(ms / 60000); return ms < 60000 ? Math.round(ms / 1000) + '초' : m < 60 ? m + '분' : Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + m % 60 + '분' : ''); }
+  function fmtTotal(ms) { const m = Math.round(ms / 60000); if (ms > 60000 && ms < 300000 && ms % 60000) return VTNLU.fmtKo(ms); return ms < 60000 ? Math.round(ms / 1000) + '초' : m < 60 ? m + '분' : Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + m % 60 + '분' : ''); }
   function findRoutine(k) { return /^my/.test(k) ? st.routines[+k.slice(2)] : PRESETS.find(p => p.id === k); }
   function editRoutine(k) {
     const src = k ? findRoutine(k) : null, mine = !!k && /^my/.test(k), r = src ? JSON.parse(JSON.stringify(src)) : { name: '', loops: 3, steps: [{ n: '운동', ms: 40 * S }, { n: '휴식', ms: 20 * S }] };
