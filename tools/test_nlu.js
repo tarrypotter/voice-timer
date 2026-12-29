@@ -80,7 +80,7 @@ t('모르는 말', '그거 그냥 해줘', idle, { kind: 'unknown' });
 t('빈 말', '   ', idle, { kind: 'empty' });
 t('도움말', '도움말', idle, { kind: 'help' });
 t('아무것도 없이 꺼', '꺼줘', idle, { kind: 'nothing' });
-t('시간 없는 알려줘', '라면 익을 때쯤 알려줘', idle, { kind: 'timer.needDuration' });
+t('시간표에 있는 음식', '라면 익을 때쯤 알려줘', idle, { kind: 'timer.start', durationSec: 240, label: '라면' });
 t('남은 시간 질문', '타이머 얼마나 남았어', run, { kind: 'timer.status' });
 
 /* ── 요리 모드(핸즈프리) ────────────────────────────────── */
@@ -104,7 +104,7 @@ t('파스타 취소', '파스타 취소', run, { kind: 'timer.cancel', label: '�
 t('파스타 멈춰', '파스타 멈춰', run, { kind: 'timer.pause', label: '파스타' });
 t('라면 1분 추가', '라면 1분 추가', run, { kind: 'timer.add', durationSec: 60, label: '라면' });
 t('군더더기 1분 더', '1분 더', run, { kind: 'timer.add', durationSec: 60, label: '' });
-t('이름만 말함', '계란 반숙으로 삶아줘', idle, { kind: 'timer.needDuration', label: '계란반숙' });
+t('이름만 말함', '계란 반숙으로 삶아줘', idle, { kind: 'timer.start', durationSec: 360, label: '계란 반숙' });
 t('그냥 해줘', '그거 그냥 해줘', idle, { kind: 'unknown' });
 
 /* ── 표기 ────────────────────────────────────────────────── */
@@ -118,6 +118,45 @@ eq('fmtClock 3661s', fmtClock(3661000), '1:01:01');
 eq('fmtKo 90s', fmtKo(90000), '1분 30초');
 eq('fmtKo 3600s', fmtKo(3600000), '1시간');
 eq('fmtKo 0', fmtKo(0), '0초');
+
+/* ── v2: 시각 · 되풀이 · 여러 개 · 음식 ───────────────────── */
+const NOW = new Date(2026, 11, 29, 20, 0).getTime();   /* 화요일 저녁 8시 */
+function c2(label, text, extra, want) {
+  const r = parse(text, Object.assign({ now: NOW }, extra)), d = r.at ? new Date(r.at) : null;
+  const got = { kind: r.kind, when: d ? (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') : undefined,
+    days: (r.days || []).join(''), sec: Math.round((r.durationMs || 0) / 1000), label: r.label, loops: r.loops, preset: r.preset,
+    items: (r.items || []).map(i => i.label + i.ms / 60000).join(','), steps: (r.steps || []).map(i => i.n + i.ms / 1000).join(',') };
+  if (Object.keys(want).every(k => got[k] === want[k])) { pass++; return; }
+  fail++; fails.push({ label, text, want, got });
+}
+c2('가까운 7시 반', '7시 30분에 알려줘', {}, { kind: 'clock.set', when: '12/30 7:30' });
+c2('내일 아침', '내일 아침 7시 깨워줘', {}, { kind: 'clock.set', when: '12/30 7:00' });
+c2('평일', '평일 6시 40분 알람', {}, { kind: 'clock.set', days: '12345', when: '12/30 6:40' });
+c2('월수금', '매주 월수금 저녁 8시 운동 알람', {}, { kind: 'clock.set', days: '135', when: '12/30 20:00', label: '운동' });
+c2('토요일 한 번', '토요일 10시에 병원 알려줘', {}, { kind: 'clock.set', days: '', when: '1/2 10:00', label: '병원' });
+c2('오후 세시 반', '오후 세시 반 회의 알람 맞춰줘', {}, { kind: 'clock.set', when: '12/30 15:30', label: '회의' });
+c2('숫자 시각', '17:30 퇴근 알람', {}, { kind: 'clock.set', when: '12/30 17:30', label: '퇴근' });
+c2('자정', '자정에 알려줘', {}, { kind: 'clock.set', when: '12/30 0:00' });
+c2('까지', '9시까지 공부', {}, { kind: 'timer.start', sec: 3600, label: '공부' });
+c2('시각 알람 끄기', '7시 알람 꺼줘', { clocks: 1 }, { kind: 'clock.remove' });
+c2('모두 끄기', '알람 다 꺼', { clocks: 2 }, { kind: 'clock.clear' });
+c2('두 개', '라면 4분이랑 계란 6분', {}, { kind: 'timer.multi', items: '라면4,계란6' });
+c2('세 개', '파스타 8분 마늘빵 5분 스테이크 10분 맞춰줘', {}, { kind: 'timer.multi', items: '파스타8,마늘빵5,스테이크10' });
+c2('한 덩어리', '1시간 30분 타이머', {}, { kind: 'timer.start', sec: 5400 });
+c2('집중 휴식', '25분 집중 5분 휴식 4번', {}, { kind: 'routine.custom', steps: '집중1500,휴식300', loops: 4 });
+c2('운동 먼저', '운동 40초 쉬는거 20초 5라운드', {}, { kind: 'routine.custom', steps: '운동40,휴식20', loops: 5 });
+c2('뽀모도로', '뽀모도로 시작', {}, { kind: 'routine.start', preset: 'pomo' });
+c2('모두 취소', '타이머 다 취소', { timer: 'running' }, { kind: 'timer.reset' });
+c2('음식 둘', '라면이랑 계란 반숙', {}, { kind: 'timer.multi', items: '라면4,계란 반숙6' });
+c2('마다', '30분마다 물 마시기 알려줘', {}, { kind: 'routine.custom', steps: '물 마시기1800', loops: 12 });
+c2('지난번 시간', '라면', { food: { '라면': 270000 } }, { kind: 'timer.start', sec: 270, label: '라면' });
+c2('몇 시', '지금 몇 시야', {}, { kind: 'now.time' });
+c2('며칠', '오늘 며칠이야', {}, { kind: 'now.date' });
+c2('미리 알림', '1분 남으면 말해줘', { timer: 'running' }, { kind: 'timer.warn', sec: 60 });
+c2('일시정지는 1시가 아님', '일시정지', { timer: 'running' }, { kind: 'timer.pause', label: '' });
+c2('뒤에 깨워줘', '삼십분 뒤 깨워줘', {}, { kind: 'timer.start', sec: 1800, label: '' });
+c2('더하기는 그대로', '5분 더', { timer: 'running' }, { kind: 'timer.add', sec: 300 });
+c2('취소는 그대로', '라면 취소', { timer: 'running' }, { kind: 'timer.cancel', label: '라면' });
 
 const summary = `${pass} passed, ${fail} failed`;
 if (typeof console !== 'undefined') console.log(summary);

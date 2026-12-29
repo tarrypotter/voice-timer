@@ -4,6 +4,7 @@
  *  - 한자어 수: 일·이·삼 … 십·백·천 (십오, 삼십, 이백오십)
  *  - 아라비아 숫자: 3, 1.5
  *  - 단위: 시간 · 분 · 초 · 반(30분/30초)
+ *  - v2: 시각 알람(내일 아침 7시 반, 평일 6시), 되풀이(25분 집중 5분 휴식 4번), 한 문장에 여러 개, 음식 시간표
  *  사용: VTNLU.parse("3분 30초 타이머", {timer:'idle'})
  */
 (function (root, factory) {
@@ -170,11 +171,11 @@
   /* ── 음식·작업 이름(label) 뽑기 ─────────────────────────── */
   /* "파스타이거7분맞춰줘" → "파스타"  (지시어·군더더기·서술부 제거) */
   const LABEL_STOP = [
-    '남은시간', '카운트다운', '스톱워치', '스탑워치', '초시계',
+    '일시정지', '깨워줘', '깨워', '남은시간', '카운트다운', '스톱워치', '스탑워치', '초시계',
     '타이머로', '타이머', '알람', '알려줘', '알려', '맞춰줘', '맞춰줘서', '맞춰',
     '시작할게', '시작', '재개', '계속', '취소', '멈춰줘', '멈춰', '정지', '그만', '꺼줘',
     '이거', '그거', '저거', '이것', '그것', '한번', '해줘', '해주세요', '주세요', '줘',
-    '좀', '쫌', '그냥', '아무거나', '새로', '뒤에', '후에', '남았어', '남았', '남은', '정도', '만큼',
+    '좀', '쫌', '그냥', '아무거나', '새로', '뒤에', '후에', '있다가', '남았어', '남았', '남은', '정도', '만큼',
     '동안', '그리고', '다음', '추가', '늘려', '연장', '더해', '이어서', '이어', '다시', '으로',
     '삶아줘', '삶아', '끓여줘', '끓여', '구워줘', '구워', '볶아줘', '볶아', '데쳐줘', '데쳐',
     '식혀줘', '익혀줘', '익혀', '올려줘', '올려', '돌려줘', '돌려', '넣어줘', '넣어'
@@ -188,12 +189,13 @@
     LABEL_STOP.forEach(w => { t = t.split(w).join(''); });
     t = t.replace(/[0-9.]+/g, '');
     for (let i = 0; i < 2 && t.length > 2; i++) t = t.replace(LABEL_TAIL, '');
+    if (t.length > 3) t = t.replace(/다?되면$|끝나면$/, '');
     if (!/^[가-힣a-z]{1,8}$/.test(t)) return '';
-    if (['더', '좀', '거', '것', '분', '초', '때', '중', '반', '요', '해', '줘', '주', '세', '한', '두', '번', '만', '이', '가'].indexOf(t) >= 0) return '';
+    if (['더', '좀', '거', '뒤', '후', '것', '분', '초', '때', '중', '반', '요', '해', '줘', '주', '세', '한', '두', '번', '만', '이', '가'].indexOf(t) >= 0) return '';
     return t;
   }
 
-  function parse(text, ctx) {
+  function parseCore(text, ctx) {
     const C = Object.assign({ alarm: false, timer: 'idle', stopwatch: 'idle' }, ctx || {});
     const raw = String(text == null ? '' : text).trim();
     const s = normalize(raw);
@@ -326,6 +328,225 @@
     });
   }
 
+  /* ── v2: 시각 알람 · 이어 가는 루틴 · 한 문장에 여러 개 · 음식 시간표 ── */
+  const DAY = { '일': 0, '월': 1, '화': 2, '수': 3, '목': 4, '금': 5, '토': 6 };
+  /* 많이 하는 요리의 보통 시간(분). 직접 맞춘 시간이 있으면 그쪽을 먼저 쓴다 */
+  const FOOD = {
+    '컵라면': 3, '라면': 4, '짜장라면': 5, '비빔면': 3, '우동': 4, '소면': 3, '국수': 3, '칼국수': 6, '파스타': 8, '스파게티': 8,
+    '계란반숙': 6, '반숙계란': 6, '반숙': 6, '계란완숙': 10, '완숙계란': 10, '완숙': 10, '삶은계란': 9, '계란': 8, '달걀': 8, '계란찜': 12,
+    '만두': 8, '물만두': 4, '군만두': 8, '찐만두': 12, '떡볶이': 8, '어묵탕': 10, '냉동밥': 3, '햇반': 2, '즉석밥': 2, '뜸들이기': 10, '뜸': 10, '냄비밥': 15,
+    '고구마': 40, '감자': 25, '옥수수': 20, '브로콜리': 2, '시금치': 1, '콩나물': 5, '두부': 5, '냉동피자': 12, '피자': 12, '치킨너겟': 10, '감자튀김': 15,
+    '스테이크': 8, '삼겹살': 15, '커피': 4, '드립커피': 3, '녹차': 2, '홍차': 3, '차': 3, '양치': 3, '양치질': 3, '낮잠': 20, '마스크팩': 15, '팩': 15
+  };
+  const FOOD_KEYS = Object.keys(FOOD).sort((a, b) => b.length - a.length);
+  const ROUTINES = {
+    '뽀모도로': 'pomo', '포모도로': 'pomo', '타바타': 'tabata', '스트레칭': 'stretch', '478호흡': 'breath', '사칠팔호흡': 'breath', '호흡': 'breath', '심호흡': 'breath',
+    '양치': 'brush', '양치질': 'brush'
+  };
+
+  /* "내일 아침 7시 반", "평일 6시 40분", "정오" → {h, m, days, add, vague} */
+  function extractClock(s) {
+    let body = s, h = null, m = 0, at = -1, end = -1, src = '';
+    const noon = /정오|자정/.exec(body);
+    if (noon) { h = noon[0] === '정오' ? 12 : 0; at = noon.index; end = at + 2; }
+    else {
+      const colon = /(\d{1,2})[:.](\d{2})(?!\d)/.exec(body);
+      for (let i = 0; i < body.length && h === null; i++) {
+        const n = readNumber(body, i);
+        if (!n) continue;
+        const rest = body.slice(n.end);
+        if (/^시(?!간|정지|작)/.test(rest) && n.value <= 24 && n.value % 1 === 0) {
+          h = n.value; at = i; end = n.end + 1;
+          if (body[end] === '반') { m = 30; end++; }
+          else { const q = readNumber(body, end); if (q && q.value < 60 && body.startsWith('분', q.end)) { m = q.value; end = q.end + 1; } }
+        }
+        i = Math.max(i, n.end - 1);
+      }
+      if (h === null && colon && +colon[1] < 25 && +colon[2] < 60) { h = +colon[1]; m = +colon[2]; at = colon.index; end = at + colon[0].length; }
+    }
+    if (h === null) return null;
+    let head = body.slice(0, at), days = [], add = -1, cut = at;
+    const take = re => { const q = re.exec(head); if (q) { head = head.slice(0, q.index) + head.slice(q.index + q[0].length); return q; } return null; };
+    const half = take(/(오전|새벽|아침|오후|저녁|한밤|밤|낮|점심)/);
+    if (take(/매일|날마다|맨날/)) days = [0, 1, 2, 3, 4, 5, 6];
+    else if (take(/평일|주중/)) days = [1, 2, 3, 4, 5];
+    else if (take(/주말/)) days = [0, 6];
+    else {
+      const wk = take(/(매주)?((?:[월화수목금토일]요일)+|(?!금일)[월화수목금토일]{2,7})/) || take(/(매주)([월화수목금토일]+)/);
+      if (wk) {
+        const list = wk[2].replace(/요일/g, '').split('').map(c => DAY[c]).filter((v, i, a) => a.indexOf(v) === i).sort();
+        if (wk[1] || list.length > 1) days = list; else add = 'dow' + list[0];
+      }
+    }
+    if (!days.length && add === -1) { const d = take(/오늘|내일모레|모레|글피|내일/); if (d) add = { '오늘': 0, '내일': 1, '모레': 2, '내일모레': 2, '글피': 3 }[d[0]]; }
+    let vague = false;
+    if (half) {
+      const w = half[1];
+      if (/오후|저녁|낮|점심/.test(w) && h < 12 && !(w === '낮' && h >= 10)) h += 12;
+      else if (/밤/.test(w)) { if (h === 12) h = 0; else if (h >= 6 && h < 12) h += 12; }
+      else if (/오전|새벽|아침/.test(w) && h === 12) h = 0;
+    } else vague = h >= 1 && h <= 12 && !noon;
+    if (h === 24) h = 0;
+    return { h: h, m: m, days: days, add: add, vague: vague, rest: head + body.slice(end), tail: body.slice(end) };
+  }
+  /* 다음에 울릴 때(밀리초). 오전·오후를 안 말하면 가까운 쪽, 깨우는 말이면 오전 */
+  function nextAt(c, now, wake) {
+    const base = new Date(now);
+    const on = (h, add) => { const d = new Date(base); d.setHours(h, c.m, 0, 0); d.setDate(d.getDate() + add); return d.getTime(); };
+    let hs = [c.h];
+    if (c.vague && !c.fixed) { const h12 = c.h % 12; hs = wake ? [h12 >= 4 ? h12 : c.h] : (c.days.length ? [h12 >= 5 || h12 === 0 && false ? h12 : h12 + 12] : [h12, h12 + 12]); }
+    let best = Infinity, bh = hs[0];
+    hs.forEach(h => {
+      for (let a = 0; a < 8; a++) {
+        const t = on(h, a), dow = new Date(t).getDay();
+        if (t <= now) continue;
+        if (c.days.length && c.days.indexOf(dow) < 0) continue;
+        if (typeof c.add === 'string' && dow !== +c.add.slice(3)) continue;
+        if (typeof c.add === 'number' && c.add > 0 && a !== c.add) continue;
+        /* '내일 7시'처럼 날만 말하면 생활 시간대로: 1~5시는 오후, 6~11시는 오전 */
+        if (hs.length > 1 && (c.add > 0 || typeof c.add === 'string')) { const h12 = c.h % 12, want = h12 >= 6 ? h12 : h12 + 12; if (h !== want) continue; }
+        if (t < best) { best = t; bh = h; }
+        break;
+      }
+    });
+    return best === Infinity ? null : { at: best, h: bh };
+  }
+  const DAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+  function daysText(days) {
+    const k = (days || []).slice().sort().join('');
+    return !k ? '' : k === '0123456' ? '매일' : k === '12345' ? '평일' : k === '06' ? '주말' : '매주 ' + [1, 2, 3, 4, 5, 6, 0].filter(d => days.indexOf(d) >= 0).map(d => DAYS_KO[d]).join('·');
+  }
+  function hourText(h, m) { if (h === 0 && !m) return '자정'; return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + '시' + (m ? ' ' + (m === 30 ? '반' : m + '분') : ''); }
+  function whenText(at, now) {
+    const a = new Date(at), b = new Date(now), d = Math.round((new Date(a).setHours(0, 0, 0, 0) - new Date(b).setHours(0, 0, 0, 0)) / 864e5);
+    if (d === 1 && !a.getHours() && !a.getMinutes()) return '오늘 자정';
+    return (d === 0 ? '오늘 ' : d === 1 ? '내일 ' : d === 2 ? '모레 ' : DAYS_KO[a.getDay()] + '요일 ') + hourText(a.getHours(), a.getMinutes());
+  }
+  function clockLabel(rest) {
+    const t = rest.replace(/알람(?:을|좀)?|알려줘?|깨워줘?|일어나게|맞춰줘?|울려줘?|해줘|설정|추가|예약|까지|부터|타이머|시작|에(?=$|[가-힣])|으로|로$|좀|줘|요$/g, ' ').trim().split(/\s+/).filter(Boolean).pop() || '';
+    const x = t.replace(LABEL_TAIL, '');
+    return /^[가-힣a-z]{2,10}$/.test(x) && !/^(시간|오늘|내일|매일|평일|주말|그때|이때|맞게)$/.test(x) ? x : '';
+  }
+  /* 기간을 말한 순서대로 묶는다. "1시간 30분"은 한 묶음, "4분 … 6분"은 두 묶음 */
+  function groupDurations(s) {
+    const out = []; let i = 0, last = null;
+    while (i < s.length) {
+      const n = readNumber(s, i);
+      if (!n) { i++; continue; }
+      const u = UNITS.find(x => s.startsWith(x[0], n.end));
+      if (!u) { i = n.end; continue; }
+      let ms = n.value * u[1], k = n.end + u[0].length;
+      if (s[k] === '반') { ms += u[1] / 2; k++; }
+      if (last && last.unit > u[1] && last.end === i) { last.ms += ms; last.end = k; last.unit = u[1]; }
+      else { last = { ms: ms, start: i, end: k, unit: u[1] }; out.push(last); }
+      i = k;
+    }
+    return out;
+  }
+  function countOf(s) {
+    const m = /(번|세트|회|라운드|바퀴|사이클)/.exec(s); if (!m) return 0;
+    for (let i = Math.max(0, m.index - 4); i < m.index; i++) { const n = readNumber(s, i); if (n && n.end === m.index) return Math.min(99, Math.round(n.value)); }
+    return 0;
+  }
+  const WORK = /집중|공부|일하|업무|운동|뛰|달리|플랭크|스쿼트|전력|빠르게|독서|연습|발표/, REST = /휴식|쉬|걷|천천히|회복/;
+  function stepName(t, i) {
+    const w = /집중|공부|업무|운동|달리기|달리|뛰기|플랭크|스쿼트|독서|연습|발표|휴식|걷기|회복/.exec(t);
+    if (w) return w[0] === '달리' ? '달리기' : w[0];
+    if (/뛰/.test(t)) return '뛰기'; if (/걷/.test(t)) return '걷기'; if (/쉬/.test(t)) return '휴식'; if (/일하/.test(t)) return '집중';
+    return i % 2 ? '휴식' : '운동';
+  }
+  function foodIn(s, user) {
+    const mine = Object.keys(user || {}).map(k => [normalize(k), k]).filter(k => k[0].length > 1).sort((a, b) => b[0].length - a[0].length).find(k => s.indexOf(k[0]) >= 0);
+    const key = FOOD_KEYS.find(k => k.length > 1 && s.indexOf(k) >= 0) || (/^(뜸|팩|차)(?!트)/.exec(s) || [])[1];
+    if (mine && (!key || mine[0].length >= key.length)) return { name: mine[1], ms: user[mine[1]], mine: true };
+    return key ? { name: key, ms: FOOD[key] * 60000 } : null;
+  }
+
+  /* 이름은 붙여 읽지만 보여 줄 때는 말한 그대로 띄운다: 물마시기 → 물 마시기 */
+  function parse(text, ctx) {
+    const r = parseSpaced(text, ctx), raw = String(text == null ? '' : text);
+    if (!/\s/.test(raw)) return r;
+    const back = l => {
+      if (!l || l.length < 2) return l;
+      const m = new RegExp(l.split('').map(c => c.replace(/[^0-9a-z가-힣]/g, '\\$&')).join('\\s*'), 'i').exec(raw);
+      return m ? m[0].replace(/\s+/g, ' ') : l;
+    };
+    const swap = (o, k) => { const a = o[k], b = back(a); if (a === b) return; o[k] = b; ['say', 'log'].forEach(x => { if (r[x]) r[x] = r[x].split(a).join(b); }); };
+    if (r.label) swap(r, 'label');
+    (r.items || []).forEach(i => swap(i, 'label'));
+    if (r.kind === 'routine.custom') r.steps.forEach(i => swap(i, 'n'));
+    return r;
+  }
+
+  function parseSpaced(text, ctx) {
+    const C = Object.assign({ alarm: false, timer: 'idle', stopwatch: 'idle', now: Date.now(), clocks: 0, food: {} }, ctx || {});
+    const raw = String(text == null ? '' : text).trim(), s = normalize(raw.replace(/(\d)\s*:\s*(\d)/g, '$1.$2'));
+    const core = () => parseCore(text, ctx);
+    if (!s || C.alarm && isDismiss(s) || RE.cookStop.test(s) || RE.cookStart.test(s) || RE.stopwatchWord.test(s)) return core();
+
+    /* 전부 취소 */
+    if ((C.timer === 'running' || C.timer === 'paused') && RE.cancel.test(s) && /^(?:타이머)?(?:싹)?(?:다|모두|전부|싹)(?!되|른)/.test(s) && !/알람/.test(s)) return res('timer.reset', { raw: raw, say: '타이머를 모두 취소했어요', log: '타이머 모두 취소' });
+
+    /* 지금 몇 시, 며칠 */
+    if (/(?:지금|현재)?몇시(?:야|지|에요|예요|니|인가|$|알려|인지)/.test(s) && !/알람|깨/.test(s)) return res('now.time', { raw: raw, log: '지금 시각' });
+    if (/(?:오늘)?(?:며칠|몇일|무슨요일)/.test(s)) return res('now.date', { raw: raw, log: '오늘 날짜' });
+
+    /* 이름 있는 루틴 */
+    const dur = extractDuration(s), rk = Object.keys(ROUTINES).find(k => s.indexOf(k) >= 0);
+    if (rk && !RE.cancel.test(s) && !RE.pause.test(s) && !(dur.ms && !/뽀모|포모|타바타/.test(rk)) && !(ROUTINES[rk] === 'brush' && C.food && C.food[rk])) {
+      return res('routine.start', { raw: raw, preset: ROUTINES[rk], loops: countOf(s), say: '', log: '루틴 시작' });
+    }
+    const groups = groupDurations(s);
+    /* 쉬었다 하기를 되풀이: "25분 집중 5분 휴식 4번" */
+    if (groups.length >= 2 && (countOf(s) || WORK.test(s) && REST.test(s))) {
+      const first = s.slice(0, groups[0].start), named = WORK.test(first) || REST.test(first);
+      const steps = groups.map((g, i) => ({ n: stepName(named ? s.slice(i ? groups[i - 1].end : 0, g.start) : s.slice(g.end, i + 1 < groups.length ? groups[i + 1].start : s.length), i), ms: g.ms }));
+      return res('routine.custom', { raw: raw, steps: steps, loops: countOf(s) || 1, say: '', log: '루틴 시작' });
+    }
+    if (groups.length === 1 && /마다/.test(s)) {
+      const lab = extractLabel(s.replace(/마다|한번씩|한번|씩/g, ''), [{ src: s.slice(groups[0].start, groups[0].end) }]).replace(/번$/, '');
+      return res('routine.custom', { raw: raw, steps: [{ n: lab || '알림', ms: groups[0].ms }], loops: countOf(s) || 12, every: true, say: '', log: fmtKo(groups[0].ms) + '마다 알림' });
+    }
+
+    /* 시각: "7시에 깨워줘", "3시까지", "7시 알람 꺼" */
+    const c = extractClock(s);
+    if (/알람/.test(s) && /다꺼|모두|전부|다지워|다취소|싹/.test(s) && C.clocks) return res('clock.clear', { raw: raw, say: '알람을 모두 껐어요', log: '알람 모두 끔' });
+    if (c) {
+      const wake = /깨워|일어나|기상/.test(s), hit = nextAt(c, C.now, wake);
+      if (hit) {
+        if (/까지/.test(c.tail) && /얼마|남았|남은/.test(s)) return res('now.until', { raw: raw, at: hit.at, log: whenText(hit.at, C.now) + '까지' });
+        if (/까지/.test(c.tail)) {
+          const lab = clockLabel(c.rest);
+          return res('timer.start', { raw: raw, durationMs: hit.at - C.now, label: lab, say: whenText(hit.at, C.now) + '까지 재 드릴게요', log: whenText(hit.at, C.now) + '까지' + (lab ? ' · ' + lab : '') });
+        }
+        if (RE.cancel.test(c.tail) || /알람(?:을)?(?:꺼|끄|지워|취소|삭제|해제)/.test(s)) return res('clock.remove', { raw: raw, h: c.h, m: c.m, vague: c.vague, say: '', log: '알람 끄기' });
+        const lab = wake && !/일정|약/.test(s) ? (clockLabel(c.rest.replace(/깨워.*|일어나.*|기상.*/, '')) || '') : clockLabel(c.rest);
+        return res('clock.set', { raw: raw, h: hit.h, m: c.m, days: c.days, at: hit.at, label: lab, say: (c.days.length ? daysText(c.days) + ' ' + hourText(hit.h, c.m) : whenText(hit.at, C.now)) + '에 울릴게요', log: '알람 ' + (c.days.length ? daysText(c.days) + ' ' + hourText(hit.h, c.m) : whenText(hit.at, C.now)) + (lab ? ' · ' + lab : '') });
+      }
+    }
+    if (/알람/.test(s) && /언제|몇개|목록|뭐|있어|보여/.test(s)) return res('clock.list', { raw: raw, log: '알람 확인' });
+
+    const alive = C.timer === 'running' || C.timer === 'paused';
+    /* 남은 시간 예고: "1분 남으면 말해줘" */
+    if (groups.length === 1 && /남으면|남았을때|남을때|전에(?:도)?(?:말|알)/.test(s) && alive) return res('timer.warn', { raw: raw, durationMs: groups[0].ms, label: extractLabel(s.replace(/남으면.*|남았을때.*|남을때.*|전에.*/, ''), [{ src: s.slice(groups[0].start, groups[0].end) }]), say: fmtKo(groups[0].ms) + ' 남으면 말할게요', log: fmtKo(groups[0].ms) + ' 전에 알림' });
+
+    /* 한 문장에 여러 개: "라면 4분이랑 계란 6분" */
+    if (groups.length >= 2 && !RE.add.test(s.replace(/그리고/g, ''))) {
+      const clean = t => extractLabel(t.replace(/^(?:이랑|랑|하고|그리고|이고|이고요|와|과|짜리)/, '').replace(/(?:이랑|랑|하고|그리고|와|과)$/, ''), []);
+      const lead = clean(s.slice(0, groups[0].start));
+      const items = groups.map((g, i) => ({ ms: g.ms, label: lead ? clean(s.slice(i ? groups[i - 1].end : 0, g.start)) : clean(s.slice(g.end, i + 1 < groups.length ? groups[i + 1].start : s.length)) }));
+      return res('timer.multi', { raw: raw, items: items, say: items.map(i => (i.label ? i.label + ' ' : '') + fmtKo(i.ms)).join(', ') + ' 시작할게요', log: items.length + '개 시작' });
+    }
+    /* 시간을 안 말한 음식은 시간표에서 */
+    if (!dur.ms && !RE.cancel.test(s) && !RE.pause.test(s) && !/취소|남았|남은|얼마|추가|더해|이어서|재개/.test(s)) {
+      const many = raw.split(/이랑|랑|하고|그리고|과\s|와\s|,/).map(x => foodIn(normalize(x), C.food)).filter((x, i, a) => x && a.findIndex(y => y && y.name === x.name) === i);
+      if (many.length > 1) return res('timer.multi', { raw: raw, items: many.map(x => ({ ms: x.ms, label: x.name, guess: true })), say: many.map(x => x.name + ' ' + fmtKo(x.ms)).join(', ') + '으로 맞췄어요', log: many.map(x => x.name + ' ' + fmtKo(x.ms)).join(', ') });
+      const f = foodIn(s, C.food);
+      if (f && !(alive && (C.timers || []).some(t => normalize(t.label) === normalize(f.name)))) return res('timer.start', { raw: raw, durationMs: f.ms, label: f.name, guess: true, say: f.name + ' ' + fmtKo(f.ms) + '으로 맞췄어요', log: f.name + ' ' + fmtKo(f.ms) + (f.mine ? ' · 지난번 시간' : '') });
+    }
+    return core();
+  }
+
   return {
     parse: parse,
     normalize: normalize,
@@ -334,6 +555,12 @@
     readNumber: readNumber,
     fmtClock: fmtClock,
     fmtKo: fmtKo,
+    extractClock: extractClock,
+    nextAt: nextAt,
+    daysText: daysText,
+    hourText: hourText,
+    whenText: whenText,
+    FOOD: FOOD,
     isDismiss: isDismiss,
     DISMISS_WORDS: DISMISS_WORDS
   };
