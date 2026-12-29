@@ -519,7 +519,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
   .tabs{position:absolute;top:calc(env(safe-area-inset-top) + 2px);left:170px;right:150px;margin:0;z-index:2}.tab{min-height:36px}
 }
 @media (min-width:1000px) and (min-height:620px){.tabs{width:480px}.listpane{max-width:900px;margin:0}.pane.listpane{padding-top:22px}}
-.logsum{flex-wrap:wrap}.logsum b,.logsum span,.padv span{white-space:nowrap}
+.logsum{flex-wrap:wrap;row-gap:2px}.logsum b{margin-right:6px}.logsum b,.logsum span,.padv span{white-space:nowrap}
 #swCopy{margin-top:12px}
 @media (max-width:360px){.padv{gap:9px;font-size:12px}.padv b{font-size:34px}.rtstep .num{width:42px;height:46px}.rtstep{gap:4px}.rtstep .icon-btn{width:34px}.logsum b{font-size:22px}.logsum span{margin-right:10px}.brand h1{font-size:15px}.chip.recent{gap:4px}}
 @media (hover:hover) and (pointer:fine){.sheet{scrollbar-width:thin}}
@@ -1198,7 +1198,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     const sums = [6, 5, 4, 3, 2, 1, 0].map(k => { const d = new Date(t0); d.setDate(d.getDate() - k); return { d, ms: list.filter(x => day(x.at) === d.getTime()).reduce((a, x) => a + x.ms, 0) }; }), max = Math.max(1, ...sums.map(x => x.ms));
     const by = {}; list.forEach(x => { const k = x.l || '이름 없음'; (by[k] = by[k] || { ms: 0, n: 0 }).ms += x.ms; by[k].n++; });
     const top = Object.keys(by).sort((a, b) => by[b].ms - by[a].ms).slice(0, 6);
-    openBox('기록', '<div class="logsum"><b>' + fmtTotal(sums[6].ms) + '</b><span>오늘</span><b>' + fmtTotal(sums.reduce((a, x) => a + x.ms, 0)) + '</b><span>7일</span></div>' +
+    openBox('기록', '<div class="logsum"><div><b>' + fmtTotal(sums[6].ms) + '</b><span>오늘</span></div><div><b>' + fmtTotal(sums.reduce((a, x) => a + x.ms, 0)) + '</b><span>7일</span></div></div>' +
       '<div class="bars" role="img" aria-label="최근 7일">' + sums.map(x => '<div><i style="height:' + Math.max(x.ms ? 6 : 2, x.ms / max * 100) + '%"' + (x.d.getTime() === t0 ? ' class="now"' : '') + '></i><span>' + DOW[x.d.getDay()] + '</span></div>').join('') + '</div>' +
       '<div class="loglist">' + top.map(k => '<div><b>' + esc(k) + '</b><span>' + by[k].n + '번</span><em>' + fmtTotal(by[k].ms) + '</em></div>').join('') + '</div>' +
       '<h3>다시 시작</h3><div class="wrapchips">' + st.log.slice().reverse().filter((x, i, a) => x.ms >= 1000 && a.findIndex(y => y.l === x.l && y.ms === x.ms) === i).slice(0, 8).map(x => '<button class="chip" data-again="' + x.ms + '" data-l="' + esc(x.l) + '">' + (x.l ? esc(x.l) + ' ' : '') + VTNLU.fmtKo(x.ms) + '</button>').join('') + '</div>' +
