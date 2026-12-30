@@ -487,6 +487,8 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
 .bars i{width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:var(--line2)}.bars i.now{background:var(--mint)}
 .loglist{margin-top:14px}.loglist div{display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid var(--line);font-size:15px}
 .loglist b{font-weight:600}.loglist span{font-size:13px;color:var(--muted)}.loglist em{margin-left:auto;font-style:normal;font-weight:700}
+.mhp{font-size:14.5px;line-height:1.6;color:var(--ink2);margin:0 0 14px}.mhb{display:flex;flex-direction:column;gap:8px}.mhb .btn{width:100%;text-decoration:none}
+.mhd{font-size:12px;line-height:1.5;color:var(--muted2);margin:14px 0 0;word-break:break-all;-webkit-user-select:text;user-select:text}
 .wrapchips{display:flex;flex-wrap:wrap;gap:8px}
 #boxT{margin:2px 48px 12px 0!important;font-size:17px;min-height:28px}
 /* 카운트 화면: 한 번 누르면 단추 */
@@ -731,6 +733,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
       <span class="sw"><input type="checkbox" id="tgNotify"><span></span></span></label>
     <label class="tog"><span><span class="lab">알람 때 마이크 대기</span><span class="sub">울릴 때 “알았어”만 해도 꺼져요</span></span>
       <span class="sw"><input type="checkbox" id="tgMic"><span></span></span></label>
+    <button class="btn" id="micInfo" type="button" style="width:100%;margin-top:10px">마이크 확인</button>
 
     <h3>이렇게 말해 보세요</h3>
     <div class="examples">
@@ -744,7 +747,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
       <code>지금 몇 시야 · 몇 분 남았어</code>
       <code>요리 시작 · 요리 끝 <em>· 계속 듣기</em></code>
     </div>
-    <p class="hint" style="margin-top:14px">v2.0 · 시간 계산과 기록은 모두 이 기기 안에서만 해요.</p>
+    <p class="hint" style="margin-top:14px">v2.1 · 시간 계산과 기록은 모두 이 기기 안에서만 해요.</p>
   </div>
 </div>
 
@@ -762,7 +765,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     try { window.__VT_ERRORS.push('rejection: ' + String((e && e.reason && e.reason.message) || (e && e.reason) || '')); } catch (_) { }
   });
   const $ = (s, r) => (r || document).querySelector(s);
-  const LS_STATE = 'vt.state.v1', LS_KEYS = 'vt.keys.v1';
+  const APPVER = '2.1.0', LS_STATE = 'vt.state.v1', LS_KEYS = 'vt.keys.v1';
   /* 로컬 규칙이 확실하게 알아듣는 명령은 LLM을 건너뛴다 */
   const LOCAL_FAST = {
     'timer.start': 1, 'timer.pause': 1, 'timer.resume': 1, 'timer.cancel': 1, 'timer.reset': 1,
@@ -832,7 +835,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
   }
 
   /* 요리 모드 · 카운트 화면 · 화면 유지 상태 (앱 실행 중에만 유지) */
-  const cook = { on: false, paused: false, rec: null, denied: false, cooldownUntil: 0, echoUntil: 0, restart: 0, lastText: '', lastAt: 0 };
+  const cook = { on: false, paused: false, fails: 0, opened: 0, cooldownUntil: 0, echoUntil: 0, restart: 0, lastText: '', lastAt: 0 };
   const hold = { osc: null, gain: null, media: null, url: '', active: false };
   const llmCool = { until: 0 };   /* 무료 LLM 402/429 뒤 쉬는 시간 */
   let focusShown = false, focusDismissed = false, focusLand = null;
@@ -1575,23 +1578,33 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
 
   /* ── TTS ─────────────────────────────────────────────── */
   /* 말하는 동안 마이크를 잠깐 닫고, 끝나면 조금 쉬었다 다시 듣는다(자기 목소리 오인식 방지) */
+  const tts = { busy: false, endAt: 0, n: 0, then: [] };
+  function utter(text, vol, done) {
+    const n = ++tts.n; let fb = 0;
+    const finish = () => {
+      clearTimeout(fb);
+      if (n !== tts.n || !tts.busy) return;
+      tts.busy = false; tts.endAt = Date.now();
+      const q = tts.then.splice(0);
+      if (done) done();
+      q.forEach(f => f());
+    };
+    try {
+      tts.busy = true;
+      speechSynthesis.cancel();
+      const u = tts.u = new SpeechSynthesisUtterance(text);   /* 붙잡아 두지 않으면 끝남 신호가 사라지는 브라우저가 있다 */
+      u.lang = 'ko-KR'; u.rate = 1.04; u.pitch = 1; u.volume = vol;
+      u.onend = finish; u.onerror = finish;
+      fb = setTimeout(finish, IOS ? 2500 + text.length * 220 : 700 + text.length * 170);
+      speechSynthesis.speak(u);
+    } catch (e) { finish(); }
+  }
   function speak(text) {
     if (!st.settings.voice || !text || !window.speechSynthesis) return;
-    try {
-      if (cook.on) cookMute();
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ko-KR'; u.rate = 1.04; u.pitch = 1;
-      let done = false, fb = 0;
-      const finish = () => {
-        if (done) return;
-        done = true; clearTimeout(fb);
-        if (cook.on) { cook.echoUntil = Date.now() + 450; cookUnmute(); }
-      };
-      u.onend = finish; u.onerror = finish;
-      fb = setTimeout(finish, 700 + text.length * 170);
-      speechSynthesis.speak(u);
-    } catch (e) { if (cook.on) cookUnmute(); }
+    /* 한마디 듣는 중이거나 방금 말을 받았으면, 듣기가 끝난 다음에 말한다 */
+    if (ses && (ses.phase === 'closing' || ses.mode === 'ask')) { afterMic.push(() => speak(text)); return; }
+    if (cook.on) cookMute(); else if (IOS && ses && ses.phase === 'open') micDrop();
+    utter(text, 1, () => { if (cook.on) { cook.echoUntil = Date.now() + (IOS ? 0 : 450); cookUnmute(); } else if (alarmActive() && !el.alarm.hidden) alarmListen(); });
   }
 
   /* ── 알림 ────────────────────────────────────────────── */
@@ -1634,8 +1647,9 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
       try { await wake.release(); } catch (e) { }
       wake = null;
     }
-    if (need && !held) startKeepAlive();
-    else if (!need) stopKeepAlive();
+    /* 아이폰에서는 무음 재생이 남아 있으면 마이크가 먹통이 되어, 화면을 떠나 있을 때만 쓴다 */
+    if (need && !held && !(IOS && !document.hidden)) startKeepAlive();
+    else stopKeepAlive();
     syncPills();
   }
 
@@ -1753,9 +1767,26 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     return true;
   }
 
-  /* ── 음성 인식 ───────────────────────────────────────── */
+  /* ── 음성 인식 ─────────────────────────────────────────
+     듣기는 언제나 한 번에 하나(ses)이고, 끝날 때마다 새 인식기를 만든다.
+     아이폰(iOS 27에서 많이 보고됨, WebKit 321436)은 한 번 들은 뒤 다음 듣기가 오류도 없이
+     '귀먹은' 채로 열릴 때가 있다. 그래서 아이폰에서는
+      - 말을 받은 듣기를 억지로 끊지 않고 스스로 끝나길 기다리고
+      - 다시 듣기 전에 짧은 말을 먼저 내보낸 뒤 바로 이어서 열고
+      - 소리가 안 들어오면 새로 만들어 한 번 더 듣고
+      - 그래도 안 되면 이유와 다른 방법을 보여 준다. */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null, recMode = '', micDenied = false, lastFinal = '', lastFinalAt = 0;
+  const UA = navigator.userAgent || '';
+  const IOS = /iP(hone|ad|od)/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const HOMEAPP = navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  const SAFARI_VER = +((/Version\/(\d+)/.exec(UA) || [])[1] || 0);     /* 홈 화면 앱에는 안 적혀 있다 */
+  const PRIME = IOS && !(SAFARI_VER && SAFARI_VER < 26);
+  const RECENT = 240000, BLOCK_DAYS = 7 * 86400000, LS_MIC = 'vt.mic.v1';
+  let micMem = { lastEnd: 0, ok: false, blocked: 0, diag: '' };
+  try { micMem = Object.assign(micMem, JSON.parse(localStorage.getItem(LS_MIC) || '{}')); } catch (e) { }
+  function saveMic() { try { localStorage.setItem(LS_MIC, JSON.stringify(micMem)); } catch (e) { } }
+  let ses = null, recMode = '', lastFinal = '', lastFinalAt = 0, alarmFast = 0, askMiss = 0;
+  const afterMic = [];                    /* 듣기가 끝나면 할 말 */
 
   function isDismissish(text) {
     const n = VTNLU.normalize(text);
@@ -1763,83 +1794,220 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     if (VTNLU.isDismiss(n)) return true;
     return /알았|알겠|오케이|오키|시끄|그만|꺼|끄|멈춰|정지|됐/.test(n);
   }
-
-  function stopRec() {
-    if (rec) { try { rec.onend = null; rec.onresult = null; rec.abort(); } catch (e) { } }
-    rec = null; recMode = '';
-    setMic(false);
-  }
   function setMic(on) {
     el.micBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     el.micBtn.setAttribute('aria-label', on ? '듣는 중 · 눌러서 멈추기' : '음성으로 말하기');
   }
-
-  function startRec(mode) {
+  function micNote(s, w) { if (s.trail.length < 14 && s.trail[s.trail.length - 1] !== w) s.trail.push(w); }
+  function micDiag(s, code) {
+    const d = new Date();
+    micMem.diag = [code, s.mode, IOS ? 'iOS ' + (SAFARI_VER || ((/OS (\d+)[_.]/.exec(UA) || [])[1] || '') + '?') : '',
+      HOMEAPP ? '홈 화면 앱' : IOS ? '브라우저' : '', navigator.onLine === false ? '인터넷 끊김' : '',
+      s.trail.join('>'), ((Date.now() - s.at) / 1000).toFixed(1) + '초', d.toTimeString().slice(0, 8), 'v' + APPVER].filter(Boolean).join(' · ');
+  }
+  function micClear(s) { clearTimeout(s.wd); clearTimeout(s.idle); clearTimeout(s.shut); }
+  function micKill(s) {
+    const r = s.r; if (!r) return;
+    ['start', 'audiostart', 'speechstart', 'result', 'nomatch', 'error', 'end'].forEach(k => { try { r['on' + k] = null; } catch (e) { } });
+    try { r.abort(); } catch (e) { }
+  }
+  function micFree(s) {
+    micClear(s);
+    if (ses === s) { ses = null; recMode = ''; }
+    if (s.mode === 'ask') setMic(false);
+    if (s.r) { micMem.lastEnd = Date.now(); saveMic(); }
+  }
+  function micFlush() { afterMic.splice(0).forEach(f => f()); }
+  /* 우리가 그만두는 경우: 결과 없이 조용히 닫는다 */
+  function micDrop() {
+    const s = ses; if (!s) return;
+    micFree(s); micKill(s); micFlush();
+  }
+  /* 듣기가 끝난 경우: code는 'ok', 'no-speech', 오류 이름, 'no-start', 'deaf' */
+  function micEnd(s, code, cut) {
+    if (ses !== s) return;
+    if (code !== 'ok' && !(code === 'no-speech' && s.mode !== 'ask')) micDiag(s, code);
+    micFree(s); if (cut) micKill(s);
+    s.h.end(code, s);
+    micFlush();
+  }
+  function micStart(mode, h, tries) {
     if (!SR) return false;
-    stopRec();
-    let r;
-    try { r = new SR(); } catch (e) { return false; }
-    r.lang = 'ko-KR';
-    r.continuous = mode === 'alarm';
-    r.interimResults = true;
-    r.maxAlternatives = 1;
-    recMode = mode;
-
-    r.onresult = e => {
-      let finalText = '', interim = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i];
-        if (res.isFinal) finalText += res[0].transcript;
-        else interim += res[0].transcript;
-      }
-      if (interim && mode === 'alarm') {
-        if (isDismissish(interim)) { const t = interim; stopRec(); handleUtterance(t, 'voice'); return; }
-        setListenText('“' + interim.slice(0, 24) + '”');
-      }
-      if (!finalText) return;
-      if (mode === 'alarm') {
-        if (isDismissish(finalText)) { stopRec(); handleUtterance(finalText, 'voice'); return; }
-        setListenText('“' + finalText.slice(0, 24) + '”');
-        const now = Date.now();
-        if (finalText.trim() !== lastFinal || now - lastFinalAt > 3500) {
-          lastFinal = finalText.trim(); lastFinalAt = now;
-          handleUtterance(finalText, 'voice');
-        }
-      } else {
-        stopRec();
-        handleUtterance(finalText, 'voice');
-      }
-    };
-    r.onerror = e => {
-      const err = e.error || '';
-      if (err === 'not-allowed' || err === 'service-not-allowed') {
-        micDenied = true;
-        setListenText('마이크 권한이 없어요 · 버튼으로 꺼 주세요');
-        logLine('마이크 권한이 없어 음성 인식을 못 해요', 'local');
-        stopRec();
-      }
-    };
-    r.onend = () => {
-      rec = null; recMode = '';
-      if (mode === 'alarm' && alarmActive() && st.settings.autoMic && !micDenied && !cook.on) {
-        setTimeout(() => { if (alarmActive() && st.settings.autoMic && !rec && !cook.on) startRec('alarm'); }, 320);
-      } else {
-        setMic(false);
-      }
-    };
-    try { r.start(); } catch (e) { return false; }
-    rec = r;
-    if (mode === 'ask') { setMic(true); }
+    micDrop();
+    const s = { mode: mode, h: h, tries: tries || 0, r: null, phase: 'wait', trail: [], got: '', err: '', done: false, at: Date.now(), wd: 0, idle: 0, shut: 0 };
+    ses = s; recMode = mode;
+    if (mode === 'ask') setMic(true);
+    if (IOS && tts.busy || PRIME && Date.now() - micMem.lastEnd < RECENT) micPrime(s); else micOpen(s);
     return true;
   }
+  function micPrime(s) {
+    s.phase = 'prime'; micNote(s, 'prime');
+    const go = () => { if (ses === s && s.phase === 'prime') micOpen(s); };
+    if (tts.busy) { tts.then.push(go); return; }
+    if (!window.speechSynthesis || Date.now() - tts.endAt < 50) { go(); return; }
+    if (s.mode === 'ask') logLine('잠깐만요', 'local');
+    tts.then.push(go);          /* 도중에 다른 말이 끼어들어도 그 말이 끝나면 열린다 */
+    utter(s.h.say || '네, 말씀하세요', s.h.loud && st.settings.voice ? 1 : 0.02);
+  }
+  function micOpen(s) {
+    if (hold.media) { try { hold.media.pause(); } catch (e) { } }      /* 무음 재생이 마이크를 막지 않게 */
+    let r;
+    try { r = new SR(); } catch (e) { micNote(s, String(e && e.name)); micEnd(s, 'no-start'); return; }
+    r.lang = 'ko-KR'; r.maxAlternatives = 1; r.interimResults = true;
+    r.continuous = !IOS && s.mode !== 'ask';
+    s.r = r; s.phase = 'open';
+    const on = (k, f) => { r['on' + k] = e => { if (ses !== s) return; micNote(s, k); if (f) f(e); }; };
+    /* 듣는 중인데 아무 소리도 안 들어오면 다시 만든다 */
+    const watch = ms => { clearTimeout(s.wd); if (ms) s.wd = setTimeout(() => micEnd(s, 'deaf', true), ms); };
+    const quiet = () => watch(s.mode === 'ask' ? (PRIME ? 7000 : 15000) : IOS ? (s.mode === 'alarm' ? 14000 : 25000) : 0);
+    on('start', () => { quiet(); if (s.h.open) s.h.open(); });
+    on('audiostart', () => { if (!micMem.ok) { micMem.ok = true; saveMic(); } });
+    on('speechstart', quiet);
+    on('result', e => {
+      if (s.done) return;
+      if (!micMem.ok || micMem.blocked) { micMem.ok = true; micMem.blocked = 0; saveMic(); }
+      let fin = '', mid = '';
+      for (let i = e.resultIndex || 0; i < e.results.length; i++) { const x = e.results[i]; if (x.isFinal) fin += x[0].transcript; else mid += x[0].transcript; }
+      quiet(); clearTimeout(s.idle);
+      if (fin.trim()) { micGot(s, fin.trim()); return; }
+      if (!mid.trim()) return;
+      s.got = mid.trim();
+      if (s.h.mid && s.h.mid(s.got)) return;
+      /* '확정' 신호가 안 오는 아이폰이 있어, 말이 멎으면 그때까지 들은 말로 끝낸다 */
+      if (!r.continuous) s.idle = setTimeout(() => { if (ses === s && !s.done) micGot(s, s.got); }, 2200);
+    });
+    on('error', e => {
+      s.err = (e && e.error) || 'error'; micNote(s, s.err);
+      clearTimeout(s.shut); s.shut = setTimeout(() => micEnd(s, s.done ? 'ok' : s.err, true), 700);   /* 끝남 신호가 안 와도 풀리게 */
+    });
+    on('end', () => {
+      if (!s.done && s.got) { micGot(s, s.got); }
+      if (ses === s) micEnd(s, s.done ? 'ok' : s.err || 'no-speech');
+    });
+    /* 허용을 묻는 창이 떠 있을 수 있으니 처음에는 오래 기다린다 */
+    s.wd = setTimeout(() => micEnd(s, 'no-start', true), micMem.ok ? 6000 : 45000);
+    try { r.start(); } catch (e) { micNote(s, String(e && e.name)); micEnd(s, 'no-start', true); }
+  }
+  function micGot(s, text) {
+    if (!s.r.continuous) {
+      s.done = true; s.phase = 'closing'; micClear(s);
+      s.shut = setTimeout(() => micEnd(s, 'ok', true), 1400);
+    }
+    s.h.final(text);
+  }
+  const FATAL = { 'not-allowed': 1, 'service-not-allowed': 1, 'language-not-supported': 1 };
+
+  /* 안 되는 이유와 지금 할 수 있는 일 */
+  function micWhy(code) {
+    const app = IOS && HOMEAPP;
+    if (!SR || code === 'none') return ['이 브라우저에는 음성인식이 없어요', IOS ? '사파리에서 열면 쓸 수 있어요.' : '크롬이나 사파리에서 열면 쓸 수 있어요.'];
+    switch (code) {
+      case 'service-not-allowed': return app ? ['홈 화면 앱에서 음성인식이 막혔어요', '아이폰이 홈 화면 앱에 음성인식을 열어 주지 않았어요. 아래 방법은 바로 쓸 수 있어요.']
+        : ['음성인식이 꺼져 있어요', IOS ? '아이폰 설정에서 Siri와, 일반 > 키보드의 받아쓰기가 켜져 있는지 봐 주세요.' : '브라우저 설정에서 음성인식을 허용해 주세요.'];
+      case 'not-allowed': return ['마이크가 허용되지 않았어요', app ? '다시 듣기를 누르고, 물어보는 창이 뜨면 허용을 눌러 주세요.' : IOS ? '사파리의 페이지 메뉴에서 이 웹사이트의 마이크를 허용으로 바꿔 주세요.' : '주소 옆 사이트 설정에서 마이크를 허용해 주세요.'];
+      case 'network': return ['음성인식 서버에 연결되지 않았어요', '인터넷이 되는지 보고 다시 눌러 주세요.'];
+      case 'audio-capture': return ['마이크를 열지 못했어요', '통화나 녹음처럼 마이크를 쓰는 앱을 닫고 다시 눌러 주세요.'];
+      case 'no-speech': return ['말소리를 못 들었어요', '마이크를 누르고 바로 말해 주세요.'];
+      case 'language-not-supported': return ['한국어 음성인식을 쓸 수 없어요', '기기 설정에서 한국어 받아쓰기를 켜 주세요.'];
+      default: return ['마이크 소리가 안 들어와요', IOS ? '아이폰이 마이크를 놓아주지 않을 때가 있어요. 앱을 완전히 닫고 1분쯤 뒤에 다시 열면 대개 돌아와요.' : '다른 탭이나 앱이 마이크를 쓰고 있지 않은지 봐 주세요.'];
+    }
+  }
+  function micHelp(code) {
+    const w = code ? micWhy(code) : ['마이크 확인', micMem.diag ? '마지막으로 안 됐을 때의 기록이에요.' : '아직 안 된 적이 없어요.'];
+    openBox(w[0], '<p class="mhp">' + w[1] + '</p><div class="mhb">' +
+      '<button class="btn primary" id="mhKey">키보드로 말하기</button>' +
+      (IOS && HOMEAPP ? '<a class="btn" id="mhSaf" href="x-safari-' + esc(location.origin + location.pathname) + '?mic=1">사파리에서 말하기</a>' : '') +
+      (SR ? '<button class="btn" id="mhTry">다시 듣기</button>' : '') + '</div>' +
+      (IOS && HOMEAPP ? '<p class="hint">사파리에서는 타이머와 기록이 따로 쌓여요.</p>' : '') +
+      (micMem.diag ? '<p class="mhd">' + esc(micMem.diag) + '</p>' : ''));
+    $('#mhKey').onclick = () => { closeBox(); talkByKeys(); };
+    if ($('#mhTry')) $('#mhTry').onclick = () => { closeBox(); micMem.blocked = 0; micMem.lastEnd = 0; saveMic(); askListen(); };
+  }
+  /* 키보드의 받아쓰기로 말하기: 말이 멎고 뜻이 통하면 저절로 실행 */
+  let keyTalk = false, keyT = 0;
+  const HOLDER = el.sayInput.placeholder;
+  function talkByKeys() {
+    micDrop(); keyTalk = true;
+    el.sayInput.placeholder = '키보드의 마이크를 누르고 말하세요';
+    logLine('키보드의 마이크를 누르고 말하면 바로 실행돼요', 'local');
+    el.sayInput.focus();
+  }
+  el.sayInput.addEventListener('input', () => {
+    clearTimeout(keyT); if (!keyTalk) return;
+    keyT = setTimeout(() => {
+      const v = el.sayInput.value.trim(); if (!keyTalk || !v) return;
+      const k = VTNLU.parse(v, ctx()).kind;
+      if (LOCAL_FAST[k] && !/^(nothing|empty|help)$/.test(k)) el.sayForm.requestSubmit ? el.sayForm.requestSubmit() : el.sayForm.onsubmit({ preventDefault() { } });
+    }, 1900);
+  });
+  el.sayInput.addEventListener('blur', () => { keyTalk = false; clearTimeout(keyT); el.sayInput.placeholder = HOLDER; });
+
+  /* 마이크 버튼: 한마디 듣기 */
+  function askListen(tries) {
+    const ok = micStart('ask', {
+      say: tries ? '다시 말씀해 주세요' : '네, 말씀하세요', loud: true,
+      open: () => logLine('듣고 있어요', 'local'),
+      mid: t => { logLine('“' + t.slice(-26) + '”', 'local'); },
+      final: t => handleUtterance(t, 'voice'),
+      end: code => {
+        if (code === 'ok') askMiss = 0;
+        else if (code === 'deaf' && PRIME && !tries) { askListen(1); return; }
+        else if ((code === 'no-speech' || code === 'aborted') && ++askMiss < 3) logLine('말소리를 못 들었어요 · 다시 눌러 주세요', 'local');
+        else {
+          if (askMiss > 2) { code = 'deaf'; askMiss = 0; }
+          if (code === 'service-not-allowed' && IOS && HOMEAPP) micMem.blocked = Date.now();
+          if (FATAL[code]) micMem.lastEnd = 0;             /* 다음에는 누르는 순간 바로 연다 */
+          saveMic(); logLine(micWhy(code)[0], 'local'); micHelp(code);
+        }
+        if (alarmActive() && !cook.on) startAlarmListen();
+      }
+    }, tries);
+    if (!ok) micHelp('none');
+  }
+
+  /* 알람이 울리는 동안 “알았어” 기다리기 */
   function startAlarmListen() {
     if (!st.settings.autoMic) { setListenText('마이크 대기가 꺼져 있어요 · 버튼으로 꺼 주세요'); return; }
     if (!SR) { setListenText('이 브라우저는 음성 인식이 없어요 · 버튼으로 꺼 주세요'); return; }
-    if (micDenied) { setListenText('마이크 권한이 없어요 · 버튼으로 꺼 주세요'); return; }
-    lastFinal = ''; lastFinalAt = 0;
-    if (!startRec('alarm')) setListenText('마이크를 열 수 없어요 · 버튼으로 꺼 주세요');
+    lastFinal = ''; lastFinalAt = 0; alarmFast = 0;
+    alarmListen();
   }
-  function stopAlarmListen() { if (recMode === 'alarm') stopRec(); }
+  function alarmListen() {
+    if (!alarmActive() || !st.settings.autoMic || cook.on || IOS && document.hidden || ses) return;
+    const a = st.alarms[0] || {};
+    micStart('alarm', {
+      say: (a.label || a.clock || '타이머') + ' 완료', loud: true,
+      open: () => setListenText('듣는 중 · “알았어”라고 하면 꺼져요'),
+      mid: t => {
+        if (isDismissish(t)) { micDrop(); handleUtterance(t, 'voice'); return true; }
+        setListenText('“' + t.slice(0, 24) + '”');
+      },
+      final: t => {
+        if (isDismissish(t)) { micDrop(); handleUtterance(t, 'voice'); return; }
+        setListenText('“' + t.slice(0, 24) + '”');
+        const now = Date.now();
+        if (t !== lastFinal || now - lastFinalAt > 3500) { lastFinal = t; lastFinalAt = now; handleUtterance(t, 'voice'); }
+      },
+      end: (code, s) => {
+        if (!alarmActive() || cook.on) return;
+        alarmFast = Date.now() - s.at < 1500 && code !== 'ok' ? alarmFast + 1 : 0;
+        if (FATAL[code] || alarmFast > 4) { setListenText(micWhy(code)[0] + ' · 버튼으로 꺼 주세요'); return; }
+        setTimeout(alarmListen, 320 + alarmFast * 500);
+      }
+    });
+  }
+  function stopAlarmListen() { if (recMode === 'alarm') micDrop(); }
+
+  /* 화면을 떠나면 마이크를 놓고, 돌아오면 새로 듣는다 */
+  function micAway() { micDrop(); }
+  function micBack() {
+    if (document.hidden || ses) return;
+    if (cook.on) { if (!tts.busy) cook.paused = false; cook.fails = 0; setCookUI(); cookListen(); }
+    else if (alarmActive() && !el.alarm.hidden) startAlarmListen();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(micBack, 250); else if (IOS || recMode === 'ask') micAway(); });
+  window.addEventListener('pagehide', micAway);
+  window.addEventListener('pageshow', e => { if (e.persisted) setTimeout(micBack, 250); });
 
   /* ── 요리 모드: 버튼 한 번으로 끈끈한 음성 대기 ─────── */
   function setCookUI() {
@@ -1854,92 +2022,69 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     syncPills();
   }
   function cookListen() {
-    if (!cook.on || cook.paused || cook.denied || cook.rec) return;
-    if (!SR) return;
+    clearTimeout(cook.restart);
+    if (!cook.on || cook.paused || IOS && document.hidden || recMode === 'ask' || recMode === 'cook') return;
     const wait = cook.cooldownUntil - Date.now();
-    if (wait > 0) {
-      clearTimeout(cook.restart);
-      cook.restart = setTimeout(cookListen, wait + 30);
-      return;
-    }
-    let r;
-    try { r = new SR(); } catch (e) { return; }
-    r.lang = 'ko-KR';
-    r.continuous = true;
-    r.interimResults = false;
-    r.maxAlternatives = 1;
-    r.onresult = e => {
-      if (!cook.on || cook.paused) return;
-      let txt = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i];
-        if (res.isFinal) txt += res[0].transcript;
+    if (wait > 0) { cook.restart = setTimeout(cookListen, wait + 30); return; }
+    micStart('cook', {
+      open: () => { cook.opened = Date.now(); },
+      final: t => {
+        if (!cook.on || cook.paused) return;
+        const now = Date.now();
+        if (now < cook.echoUntil) return;                    /* TTS 자기 목소리 */
+        if (t === cook.lastText && now - cook.lastAt < 1200) return;
+        cook.lastText = t; cook.lastAt = now; cook.fails = 0;
+        handleUtterance(t, 'voice');
+      },
+      end: (code, s) => {
+        if (!cook.on) return;
+        if (FATAL[code]) {
+          if (code === 'service-not-allowed' && IOS && HOMEAPP) micMem.blocked = Date.now();
+          micMem.lastEnd = 0; saveMic();
+          cookStop(true); logLine(micWhy(code)[0] + ' · 요리 모드를 껐어요', 'local'); micHelp(code);
+          return;
+        }
+        const bad = code === 'network' || code === 'audio-capture' || code === 'no-start' || code !== 'ok' && Date.now() - s.at < 700;
+        cook.fails = bad ? (cook.fails || 0) + 1 : 0;
+        if (cook.fails === 2) logLine(micWhy(code)[0] + ' · 계속 다시 시도해요', 'local');
+        if (!cook.paused) cook.restart = setTimeout(cookListen, bad ? Math.min(8000, 600 * Math.pow(2, cook.fails)) : 260);      /* 끝나면 바로 다시 듣기 */
       }
-      txt = txt.trim();
-      if (!txt) return;
-      const now = Date.now();
-      if (now < cook.echoUntil) return;                    /* TTS 자기 목소리 */
-      if (txt === cook.lastText && now - cook.lastAt < 1200) return;
-      cook.lastText = txt; cook.lastAt = now;
-      handleUtterance(txt, 'voice');
-    };
-    r.onerror = e => {
-      const err = (e && e.error) || '';
-      if (err === 'not-allowed' || err === 'service-not-allowed') {
-        cook.denied = true; micDenied = true;
-        logLine('마이크 권한이 없어 요리 모드를 껐어요', 'local');
-        cookStop(true);
-        return;
-      }
-      if (err === 'network') cook.cooldownUntil = Date.now() + 1200;
-    };
-    r.onend = () => {
-      if (cook.rec === r) cook.rec = null;
-      if (cook.on && !cook.paused && !cook.denied) {
-        clearTimeout(cook.restart);
-        cook.restart = setTimeout(cookListen, 260);      /* 끝나면 바로 다시 듣기 */
-      }
-    };
-    try { r.start(); } catch (e) {
-      cook.rec = null;
-      clearTimeout(cook.restart);
-      cook.restart = setTimeout(cookListen, 600);
-      return;
-    }
-    cook.rec = r;
+    });
   }
   function cookMute() {
     if (!cook.on) return;
     cook.paused = true;
     clearTimeout(cook.restart);
-    const r = cook.rec; cook.rec = null;
-    if (r) { try { r.onend = null; r.onresult = null; r.onerror = null; r.abort(); } catch (e) { } }
+    if (recMode === 'cook') micDrop();
     setCookUI();
   }
   function cookUnmute() {
     if (!cook.on) return;
     cook.paused = false;
-    cook.cooldownUntil = Date.now() + 300;               /* 짧은 추돌 방지 */
     clearTimeout(cook.restart);
-    cook.restart = setTimeout(cookListen, 320);
     setCookUI();
+    if (IOS) { cook.cooldownUntil = 0; cookListen(); return; }   /* 아이폰은 말이 끝난 바로 뒤에 열어야 들린다 */
+    cook.cooldownUntil = Date.now() + 300;               /* 짧은 추돌 방지 */
+    cook.restart = setTimeout(cookListen, 320);
   }
+  function micBlocked() { return IOS && HOMEAPP && Date.now() - micMem.blocked < BLOCK_DAYS; }
   function cookStart() {
     if (cook.on) return true;
-    if (!SR) {
-      logLine('이 브라우저는 음성 인식이 없어요 · 아래에 글로 쳐 주세요', 'local');
-      speak('이 브라우저에서는 음성 인식을 쓸 수 없어요');
+    if (!SR || micBlocked()) {
+      micHelp(SR ? 'service-not-allowed' : 'none');
       return false;
     }
-    cook.on = true; cook.paused = false; cook.denied = false;
+    micDrop();
+    cook.on = true; cook.paused = false; cook.fails = 0;
     cook.cooldownUntil = 0; cook.echoUntil = 0; cook.lastText = ''; cook.lastAt = 0;
     unlockAudio();
     setCookUI();
     /* 버튼 클릭 제스처 안에서 바로 화면 켜짐 유지 요청 + 폴백 가동 */
     refreshWake();
-    if (!('wakeLock' in navigator)) startKeepAlive();
+    if (!IOS && !('wakeLock' in navigator)) startKeepAlive();
     logLine('요리 모드 시작 · 말로만 조작해요', 'local');
-    speak('요리 모드 시작할게요. 말로 알려주세요');   /* TTS 끝나면 저절로 듣기 시작 */
+    /* 처음에는 허용 창이 누른 순간에 떠야 하니 인사말을 건너뛴다 */
+    if (micMem.ok || !IOS) speak('요리 모드 시작할게요. 말로 알려주세요');   /* TTS 끝나면 저절로 듣기 시작 */
     cookListen();
     paint();
     return true;
@@ -1948,8 +2093,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     const was = cook.on;
     cook.on = false; cook.paused = false;
     clearTimeout(cook.restart); cook.restart = 0;
-    const r = cook.rec; cook.rec = null;
-    if (r) { try { r.onend = null; r.onresult = null; r.onerror = null; r.abort(); } catch (e) { } }
+    if (recMode === 'cook') micDrop();
     stopKeepAlive();
     setCookUI();
     refreshWake();
@@ -2387,17 +2531,12 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
   };
   el.micBtn.onclick = () => {
     unlockAudio();
-    if (rec && recMode === 'ask') { stopRec(); return; }
-    if (!SR) {
-      logLine('이 브라우저는 음성 인식이 없어요 · 아래에 글로 쳐 주세요', 'local');
-      el.sayInput.focus();
-      return;
-    }
-    if (!startRec('ask')) {
-      logLine('마이크를 열 수 없어요 · 아래에 글로 쳐 주세요', 'local');
-      el.sayInput.focus();
-    }
+    if (recMode === 'ask' && ses.phase !== 'closing') { micDrop(); logLine('듣기를 멈췄어요', 'local'); return; }
+    if (cook.on) { logLine('요리 모드로 듣고 있어요', 'local'); micDrop(); cook.paused = false; cookListen(); return; }
+    if (micBlocked()) { talkByKeys(); return; }
+    askListen();
   };
+  $('#micInfo').onclick = () => { closeSheet(); micHelp(''); };
 
   /* 알람 */
   el.dismissBtn.onclick = () => { unlockAudio(); dismissAlarm(); logLine('알람 끄기', 'local'); speak('알람을 껐어요'); };
@@ -2580,6 +2719,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     try {
       const q = new URLSearchParams(location.search);
       if (TABS[q.get('m')]) setTab(q.get('m'));
+      if (q.get('mic')) logLine('마이크를 누르고 말하세요', 'local');
       const sayQ = q.get('say');   /* 단축어·북마크에서: ?say=라면 4분 */
       if (sayQ) setTimeout(() => handleUtterance(sayQ.slice(0, 80), 'text'), 60);
       if (location.search) history.replaceState(history.state, '', location.pathname);
@@ -2624,7 +2764,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     lastError: () => window.__VT_LAST_ERR || null,
     cookStart: cookStart,
     cookStop: cookStop,
-    cookState: () => ({ on: cook.on, paused: cook.paused, denied: cook.denied, listening: !!cook.rec }),
+    cookState: () => ({ on: cook.on, paused: cook.paused, listening: recMode === 'cook' }),
     hold: () => ({ wakeLock: !!wake, keepAlive: hold.active, need: (!!st.settings.wake && (anyTimerRunning() || alarmActive() || st.sw.running)) || cook.on }),
     focus: () => ({ shown: focusShown, land: el.focus.classList.contains('land'), dismissed: focusDismissed, cells: el.focusGrid.children.length, key: focusKey }),
     exitFocus: exitFocus,
