@@ -766,8 +766,9 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
   </div>
 </div>
 
-<script src="./nlu.js"></script>
-<script src="./llm.js"></script>
+<!-- 새 화면이 옛 파일과 섞이지 않게: 고칠 때마다 sw.js의 VERSION, SHELL과 함께 올린다 -->
+<script src="./nlu.js?v=2.2.1"></script>
+<script src="./llm.js?v=2.2.1"></script>
 <script>
 (function () {
   'use strict';
@@ -780,7 +781,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     try { window.__VT_ERRORS.push('rejection: ' + String((e && e.reason && e.reason.message) || (e && e.reason) || '')); } catch (_) { }
   });
   const $ = (s, r) => (r || document).querySelector(s);
-  const APPVER = '2.2.0', LS_STATE = 'vt.state.v1', LS_KEYS = 'vt.keys.v1';
+  const APPVER = '2.2.1', LS_STATE = 'vt.state.v1', LS_KEYS = 'vt.keys.v1';
   /* 로컬 규칙이 확실하게 알아듣는 명령은 LLM을 건너뛴다 */
   const LOCAL_FAST = {
     'timer.start': 1, 'timer.pause': 1, 'timer.resume': 1, 'timer.cancel': 1, 'timer.reset': 1,
