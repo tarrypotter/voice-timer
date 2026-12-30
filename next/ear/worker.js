@@ -1,7 +1,7 @@
 /* 보이스 타이머 — 앱이 직접 듣는 귀(일꾼). 소리는 이 안에서만 쓰고 어디로도 보내지 않는다. */
-import * as ort from './ort.mjs?v=2.3.0';
-import { Ear, Gate, To16k } from './core.js?v=2.3.0';
-import { WORDS, tidy } from './words.js?v=2.3.0';
+import * as ort from './ort.mjs?v=2.3.0b';
+import { Ear, Gate, To16k } from './core.js?v=2.3.0b';
+import { WORDS, tidy } from './words.js?v=2.3.0b';
 
 let ear = null, vad = null, cur = null, chain = Promise.resolve(), waiting = [];
 const post = (t, o) => self.postMessage(Object.assign({ t: t }, o));

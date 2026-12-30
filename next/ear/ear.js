@@ -3,7 +3,7 @@
    휴대폰 안에서 바로 알아듣는다. 목소리는 어디로도 보내지 않는다.
    VTEar.SR 은 브라우저의 SpeechRecognition과 같은 모양이라 나머지 코드는 그대로 쓴다. */
 (function (root) {
-  const V = '2.3.0', BASE = './ear/m1/', BOX = 'vtear-m1', LS = 'vt.ear.v1';
+  const V = '2.3.0b', BASE = './ear/m1/', BOX = 'vtear-m1', LS = 'vt.ear.v1';
   const FILES = [['ort.wasm', 14848852], ['enc.0', 17696182], ['enc.1', 17696182], ['enc.2', 17696182], ['enc.3', 17696182], ['dec.onnx', 2844692], ['join.onnx', 2581421], ['vad.onnx', 212860], ['tokens.txt', 60246]];
   const TOTAL = FILES.reduce((a, f) => a + f[1], 0);
   const can = !!(root.Worker && root.caches && root.WebAssembly && root.AudioWorkletNode && root.navigator.mediaDevices && root.navigator.mediaDevices.getUserMedia);
