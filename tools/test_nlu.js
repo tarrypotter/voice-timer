@@ -169,6 +169,7 @@ c2('다 이어서', '모두 이어서', two, { kind: 'timer.resumeAll' });
 c2('다시는 전부가 아님', '다시 시작', { timer: 'paused', timers: [{ label: '', status: 'paused' }] }, { kind: 'timer.resume' });
 c2('처음부터', '처음부터 다시', two, { kind: 'timer.restart' });
 c2('순서로 취소', '두 번째 취소', two, { kind: 'timer.cancel' });
+c2('다른 알람이 울릴 때 순서로 취소', '두 번째 취소', Object.assign({ alarm: true }, two), { kind: 'timer.cancel', label: '' });
 c2('라면 꺼', '라면 꺼', two, { kind: 'timer.cancel', label: '라면' });
 c2('언제 끝나', '파스타 언제 끝나', two, { kind: 'timer.status', label: '파스타' });
 c2('방금 것', '아까 그거 다시', {}, { kind: 'timer.repeat' });

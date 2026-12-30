@@ -502,17 +502,17 @@
     const alive = C.timer === 'running' || C.timer === 'paused', who = named(s, C), dur = extractDuration(s), ko = dur.ms ? fmtKo(dur.ms) : '', pre = who ? who + ' ' : '';
     const R = (k, o) => res(k, Object.assign({ raw: raw, label: who, say: '', log: '' }, o));
     if (/^(?:취소한거|방금(?:그)?거|방금취소한거|지운거)?(?:되돌려|되살려|살려|취소취소|원래대로|복구)/.test(s)) return R('undo', { log: '되돌리기' });
-    if (alive && !C.alarm && !/알람|마다/.test(s)) {
+    if (alive && !/알람|마다/.test(s)) {
       if (/뭐(?:가|를)?(?:돌아가|돌고|재고)/.test(s)) return R('timer.status', { log: '남은 시간 확인' });
       if (dur.ms && /(?:분|초|시간|반)(?:만|씩|을|정도)?(?:빼|줄여|줄이|덜어|당겨)/.test(s)) return R('timer.sub', { durationMs: dur.ms, say: pre + ko + ' 줄였어요', log: pre + '-' + fmtClock(dur.ms) });
       if (dur.ms && /(?:분|초|시간|반)(?:으로|로)?(?:바꿔|바꾸|변경|고쳐|수정)/.test(s)) return R('timer.set', { durationMs: dur.ms, say: pre + ko + '으로 바꿨어요', log: pre + fmtClock(dur.ms) + '으로 바꿈' });
       const nm = /(?:이름(?:을|은)?)(.{1,10}?)(?:으로|로)(?:바꿔|바꾸|변경|해|고쳐)/.exec(s) || /(?:이름)(.{1,10}?)(?:이라고|라고)(?:해|바꿔|불러)/.exec(s);
       if (nm) return R('timer.rename', { name: nm[1], say: nm[1] + ' 타이머로 부를게요', log: '이름 · ' + nm[1] });
       const all = /^(?:타이머)?(?:다|모두|전부|싹)(?!되|른|음|시)/.test(s);
-      if (!dur.ms && all && RE.pause.test(s)) return R('timer.pauseAll', { say: '모두 멈췄어요', log: '모두 일시정지' });
+      if (!C.alarm && !dur.ms && all && RE.pause.test(s)) return R('timer.pauseAll', { say: '모두 멈췄어요', log: '모두 일시정지' });
       if (!dur.ms && all && RE.resume.test(s)) return R('timer.resumeAll', { say: '모두 이어갈게요', log: '모두 재개' });
       const stopped = (C.timers || []).some(t => t.status === 'paused' && (!who || t.label === who));
-      if (!dur.ms && (/처음부터|처음으로/.test(s) || /다시(?:시작|해|맞춰|켜|$)/.test(s) && !/아까|방금|지난|그거/.test(s) && !stopped && (who || /^(?:타이머)?다시/.test(s)))) return R('timer.restart', { say: pre + '처음부터 다시 시작할게요', log: pre + '처음부터 다시' });
+      if (!C.alarm && !dur.ms && (/처음부터|처음으로/.test(s) || /다시(?:시작|해|맞춰|켜|$)/.test(s) && !/아까|방금|지난|그거/.test(s) && !stopped && (who || /^(?:타이머)?다시/.test(s)))) return R('timer.restart', { say: pre + '처음부터 다시 시작할게요', log: pre + '처음부터 다시' });
       const nth = NTH.findIndex(x => x.test(s)), edge = /(?:제일|가장)(?:짧|빨리|먼저)|먼저끝나/.test(s) ? 'min' : /(?:제일|가장)(?:긴|길|늦)/.test(s) ? 'max' : '';
       if ((nth >= 0 || edge) && !dur.ms) {
         const k = RE.cancel.test(s) ? 'timer.cancel' : RE.pause.test(s) ? 'timer.pause' : RE.resume.test(s) ? 'timer.resume' : RE.status.test(s) ? 'timer.status' : '';
