@@ -71,7 +71,7 @@
       if (m.t === 'broken') { bad(m.why); return; }
       if (live && live._id === m.id) live._hear(m);
     };
-    w.postMessage({ t: 'load', box: BOX, base: BASE, enc: FILES.filter(f => /^enc/.test(f[0])), words: words });
+    w.postMessage({ t: 'load', box: BOX, base: new URL(BASE, location.href).href, enc: FILES.filter(f => /^enc/.test(f[0])), words: words });
   }
   function sleep() { if (live) return; if (w) { w.terminate(); w = null; } up = ''; }
   function setWords(l) { const k = JSON.stringify(l); if (k === JSON.stringify(words)) return; words = l; if (w) w.postMessage({ t: 'words', list: l }); }
