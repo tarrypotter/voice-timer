@@ -1,9 +1,17 @@
 /* 보이스 타이머 — 앱이 직접 듣는 귀(일꾼). 소리는 이 안에서만 쓰고 어디로도 보내지 않는다. */
-import * as ort from './ort.mjs?v=2.3.0b';
-import { Ear, Gate, To16k } from './core.js?v=2.3.0b';
-import { WORDS, tidy } from './words.js?v=2.3.0b';
+import * as ort from './ort.mjs?v=2.3.0c';
+import { Ear, Gate, To16k } from './core.js?v=2.3.0c';
+import { WORDS, tidy } from './words.js?v=2.3.0c';
 
 let ear = null, vad = null, cur = null, chain = Promise.resolve(), waiting = [];
+/* 엔진은 메모리를 4GB까지 예약하려 드는데 아이폰은 이를 거절한다(WebKit 255103).
+   실제로 쓰는 양은 200MB쯤이라 512MB로 줄이고, 그것도 안 되면 더 줄여 본다 */
+const Mem = WebAssembly.Memory;
+WebAssembly.Memory = function (o) {
+  if (!(o && o.shared && o.maximum > 8192)) return new Mem(o);
+  for (const p of [8192, 6144, 4608]) { try { return new Mem(Object.assign({}, o, { maximum: p })); } catch (e) { if (p === 4608) throw e; } }
+};
+WebAssembly.Memory.prototype = Mem.prototype;
 const post = (t, o) => self.postMessage(Object.assign({ t: t }, o));
 const queue = f => { chain = chain.then(f).catch(e => { post('fail', { id: cur && cur.id, why: String(e && e.message || e).slice(0, 160) }); cur = null; }); };
 

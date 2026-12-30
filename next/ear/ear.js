@@ -3,11 +3,11 @@
    휴대폰 안에서 바로 알아듣는다. 목소리는 어디로도 보내지 않는다.
    VTEar.SR 은 브라우저의 SpeechRecognition과 같은 모양이라 나머지 코드는 그대로 쓴다. */
 (function (root) {
-  const V = '2.3.0b', BASE = './ear/m1/', BOX = 'vtear-m1', LS = 'vt.ear.v1';
+  const V = '2.3.0c', BASE = './ear/m1/', BOX = 'vtear-m1', LS = 'vt.ear.v1';
   const FILES = [['ort.wasm', 14848852], ['enc.0', 17696182], ['enc.1', 17696182], ['enc.2', 17696182], ['enc.3', 17696182], ['dec.onnx', 2844692], ['join.onnx', 2581421], ['vad.onnx', 212860], ['tokens.txt', 60246]];
   const TOTAL = FILES.reduce((a, f) => a + f[1], 0);
   const can = !!(root.Worker && root.caches && root.WebAssembly && root.AudioWorkletNode && root.navigator.mediaDevices && root.navigator.mediaDevices.getUserMedia);
-  let mem = { have: false, on: false }, w = null, up = '', why = '', job = null, live = null, n = 0, words = [];
+  let mem = { have: false, on: false, trip: 0 }, w = null, up = '', why = '', job = null, live = null, n = 0, words = [];
   try { mem = Object.assign(mem, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) { }
   const keep = () => { try { localStorage.setItem(LS, JSON.stringify(mem)); } catch (e) { } };
 
@@ -60,14 +60,14 @@
   /* ── 일꾼 ── */
   function wake() {
     if (w || !mem.have) return;
-    up = 'load'; why = '';
+    up = 'load'; why = ''; mem.trip++; keep();        /* 여는 도중 앱이 통째로 닫혔는지 다음에 알아본다 */
     try { w = new Worker('./ear/worker.js?v=' + V, { type: 'module' }); } catch (e) { up = 'broken'; why = String(e && e.message); w = null; return; }
     const me = w;
-    const bad = t => { if (w !== me) return; up = 'broken'; why = t; me.terminate(); w = null; if (live) live._fail('ear-broken'); };
+    const bad = t => { if (w !== me) return; mem.trip = 0; keep(); up = 'broken'; why = t; me.terminate(); w = null; if (live) live._fail('ear-broken'); };
     w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); bad(String(e && e.message || '일꾼')); };
     w.onmessage = e => {
       const m = e.data; if (w !== me) return;
-      if (m.t === 'ready') { up = 'ready'; if (live) live._up(); return; }
+      if (m.t === 'ready') { up = 'ready'; mem.trip = 0; keep(); if (live) live._up(); return; }
       if (m.t === 'broken') { bad(m.why); return; }
       if (live && live._id === m.id) live._hear(m);
     };
@@ -110,7 +110,9 @@
     _f(k, e) { const f = this['on' + k]; if (f) f.call(this, e || {}); }
     start() {
       if (this._st) throw new Error('이미 듣는 중'); if (live) live.abort();
-      this._st = 1; this._id = ++n; this._peak = 0; this._got = 0; live = this; wake();
+      this._st = 1; this._id = ++n; this._peak = 0; this._got = 0; live = this;
+      if (!w && mem.trip > 1) { mem.trip = 0; keep(); why = '여는 도중 닫힘'; setTimeout(() => this._fail('ear-heavy'), 0); return; }
+      wake();
       if (up === 'broken') { setTimeout(() => this._fail('ear-broken'), 0); return; }
       openMic().then(m => {
         if (live !== this) { rest(); return; }
@@ -149,6 +151,6 @@
   const api = root.VTEar = {
     can: can, SR: SR, mb: Math.round(TOTAL / 1e6), get: get, cancel: cancel, remove: remove, check: check, wake: wake, sleep: sleep, words: setWords, closeMic: closeMic, pick: null, onclose: null,
     get busy() { return !!job; }, get have() { return can && mem.have; }, get on() { return can && mem.have && mem.on; }, set on(v) { mem.on = !!v; keep(); if (!v) sleep(); },
-    get state() { return up; }, get why() { return why; }
+    get calm() { return !mem.trip; }, get state() { return up; }, get why() { return why; }
   };
 })(window);

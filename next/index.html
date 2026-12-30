@@ -776,9 +776,9 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
 </div>
 
 <!-- 새 화면이 옛 파일과 섞이지 않게: 고칠 때마다 sw.js의 VERSION, SHELL과 함께 올린다 -->
-<script src="./nlu.js?v=2.3.0b"></script>
-<script src="./llm.js?v=2.3.0b"></script>
-<script src="./ear/ear.js?v=2.3.0b"></script>
+<script src="./nlu.js?v=2.3.0c"></script>
+<script src="./llm.js?v=2.3.0c"></script>
+<script src="./ear/ear.js?v=2.3.0c"></script>
 <script>
 (function () {
   'use strict';
@@ -2052,6 +2052,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
       case 'network': return ['음성인식 서버에 연결되지 않았어요', '인터넷이 되는지 보고 다시 눌러 주세요.'];
       case 'audio-capture': return ['마이크를 열지 못했어요', '통화나 녹음처럼 마이크를 쓰는 앱을 닫고 다시 눌러 주세요.'];
       case 'ear-broken': return ['듣기 준비가 안 됐어요', '앱을 완전히 닫았다가 다시 열어 주세요. 그래도 안 되면 설정에서 듣기 파일을 지우고 다시 받아 주세요.'];
+      case 'ear-heavy': return ['듣기를 여는 도중 앱이 닫혔어요', '휴대폰 메모리가 모자랐을 수 있어요. 다른 앱을 닫고 다시 듣기를 눌러 주세요. 계속 그러면 키보드로 말하는 쪽이 편해요.'];
       case 'ear-slow': return ['듣기 준비가 오래 걸려요', '조금 뒤에 다시 눌러 주세요.'];
       case 'no-speech': return ['말소리를 못 들었어요', '마이크를 누르고 바로 말해 주세요.'];
       case 'language-not-supported': return ['한국어 음성인식을 쓸 수 없어요', '기기 설정에서 한국어 받아쓰기를 켜 주세요.'];
@@ -2135,10 +2136,10 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     if (!EAR.can) return;
     EAR.check().then(ok => {
       if (!ok && EAR.on) { EAR.on = false; }
-      if (own()) { earWords(); setTimeout(() => { if (!document.hidden && own()) EAR.wake(); }, 900); }
+      if (own()) { earWords(); setTimeout(() => { if (!document.hidden && own() && EAR.calm) EAR.wake(); }, 900); }
     });
-    /* 앱을 내려 두면 메모리를 비워 아이폰이 앱을 닫지 않게 한다 */
-    document.addEventListener('visibilitychange', () => { if (!own()) return; if (document.hidden) { if (IOS) { EAR.closeMic(); EAR.sleep(); } } else { earWords(); EAR.wake(); } });
+    /* 인식기를 자꾸 새로 열면 아이폰 메모리가 조각난다. 내려 두어도 인식기는 두고 마이크만 놓는다 */
+    document.addEventListener('visibilitychange', () => { if (!own()) return; if (document.hidden) { if (IOS) EAR.closeMic(); } else earWords(); });
   }
 
   /* 키보드의 받아쓰기로 말하기: 말이 멎고 뜻이 통하면 저절로 실행 */

@@ -488,6 +488,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
 .loglist{margin-top:14px}.loglist div{display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid var(--line);font-size:15px}
 .loglist b{font-weight:600}.loglist span{font-size:13px;color:var(--muted)}.loglist em{margin-left:auto;font-style:normal;font-weight:700}
 .mhp{font-size:14.5px;line-height:1.6;color:var(--ink2);margin:0 0 14px}.mhb{display:flex;flex-direction:column;gap:8px}.mhb .btn{width:100%;text-decoration:none}
+.earbar{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin:4px 0 10px}.earbar i{display:block;height:100%;width:0;border-radius:9px;background:var(--mint);transition:width .25s}
 .mhd{font-size:12px;line-height:1.5;color:var(--muted2);margin:14px 0 0;word-break:break-all;-webkit-user-select:text;user-select:text}
 .undo{margin-left:auto;flex:0 0 auto;border:1px solid var(--line2);background:var(--h18);color:var(--mint);font-size:12.5px;font-weight:700;border-radius:10px;min-height:34px;padding:0 12px}.undo[hidden]{display:none}
 .wrapchips{display:flex;flex-wrap:wrap;gap:8px}
@@ -737,7 +738,9 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
       <span class="sw"><input type="checkbox" id="tgNotify"><span></span></span></label>
     <label class="tog"><span><span class="lab">알람 때 마이크 대기</span><span class="sub">울릴 때 “알았어”만 해도 꺼져요</span></span>
       <span class="sw"><input type="checkbox" id="tgMic"><span></span></span></label>
-    <button class="btn" id="micInfo" type="button" style="width:100%;margin-top:10px">마이크 확인</button>
+    <label class="tog" id="earRow" hidden><span><span class="lab">앱이 직접 듣기</span><span class="sub" id="earSub"></span></span>
+      <span class="sw"><input type="checkbox" id="tgEar"><span></span></span></label>
+    <div class="controls" style="margin-top:10px"><button class="btn grow" id="micInfo" type="button">마이크 확인</button><button class="btn grow" id="earDel" type="button" hidden>듣기 파일 지우기</button></div>
 
     <div id="foodBlock" style="margin-top:20px" hidden><h3>기억한 시간</h3><div class="wrapchips" id="foodList"></div><p class="hint">누르면 잊어요.</p></div>
 
@@ -762,13 +765,14 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
       <code>지금 몇 시야 · 몇 분 남았어</code>
       <code>요리 시작 · 요리 끝 <em>· 계속 듣기</em></code>
     </div>
-    <p class="hint" style="margin-top:14px">v2.2 · 시간 계산과 기록은 모두 이 기기 안에서만 해요.</p>
+    <p class="hint" style="margin-top:14px">v2.3 · 시간 계산과 기록은 모두 이 기기 안에서만 해요.</p>
   </div>
 </div>
 
 <!-- 새 화면이 옛 파일과 섞이지 않게: 고칠 때마다 sw.js의 VERSION, SHELL과 함께 올린다 -->
-<script src="./nlu.js?v=2.2.2"></script>
-<script src="./llm.js?v=2.2.2"></script>
+<script src="./nlu.js?v=2.3.0"></script>
+<script src="./llm.js?v=2.3.0"></script>
+<script src="./ear/ear.js?v=2.3.0"></script>
 <script>
 (function () {
   'use strict';
@@ -781,7 +785,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     try { window.__VT_ERRORS.push('rejection: ' + String((e && e.reason && e.reason.message) || (e && e.reason) || '')); } catch (_) { }
   });
   const $ = (s, r) => (r || document).querySelector(s);
-  const APPVER = '2.2.2', LS_STATE = 'vt.state.v1', LS_KEYS = 'vt.keys.v1';
+  const APPVER = '2.3.0', LS_STATE = 'vt.state.v1', LS_KEYS = 'vt.keys.v1';
   /* 로컬 규칙이 확실하게 알아듣는 명령은 LLM을 건너뛴다 */
   const LOCAL_FAST = {
     'timer.start': 1, 'timer.pause': 1, 'timer.resume': 1, 'timer.cancel': 1, 'timer.reset': 1,
@@ -1910,6 +1914,9 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
   const IOS = /iP(hone|ad|od)/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const HOMEAPP = navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   const SAFARI_VER = +((/Version\/(\d+)/.exec(UA) || [])[1] || 0);     /* 홈 화면 앱에는 안 적혀 있다 */
+  const EAR = window.VTEar || { can: false, on: false, have: false };
+  const own = () => EAR.on;                    /* 앱이 직접 듣는 중인지(ear/ear.js) */
+  const canHear = () => own() || !!SR;
   const PRIME = IOS && !(SAFARI_VER && SAFARI_VER < 26);
   const RECENT = 240000, BLOCK_DAYS = 7 * 86400000, LS_MIC = 'vt.mic.v1';
   let micMem = { lastEnd: 0, ok: false, blocked: 0, diag: '' };
@@ -1933,7 +1940,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     const d = new Date();
     micMem.diag = [code, s.mode, IOS ? 'iOS ' + (SAFARI_VER || ((/OS (\d+)[_.]/.exec(UA) || [])[1] || '') + '?') : '',
       HOMEAPP ? '홈 화면 앱' : IOS ? '브라우저' : '', navigator.onLine === false ? '인터넷 끊김' : '',
-      s.trail.join('>'), ((Date.now() - s.at) / 1000).toFixed(1) + '초', d.toTimeString().slice(0, 8), 'v' + APPVER].filter(Boolean).join(' · ');
+      s.trail.join('>'), own() ? '직접 듣기' + (EAR.why ? ' ' + EAR.why : '') : '', ((Date.now() - s.at) / 1000).toFixed(1) + '초', d.toTimeString().slice(0, 8), 'v' + APPVER].filter(Boolean).join(' · ');
   }
   function micClear(s) { clearTimeout(s.wd); clearTimeout(s.idle); clearTimeout(s.shut); }
   function micKill(s) {
@@ -1962,12 +1969,13 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     micFlush();
   }
   function micStart(mode, h, tries) {
-    if (!SR) return false;
+    if (!canHear()) return false;
     micDrop();
     const s = { mode: mode, h: h, tries: tries || 0, r: null, phase: 'wait', trail: [], got: '', err: '', done: false, at: Date.now(), wd: 0, idle: 0, shut: 0 };
     ses = s; recMode = mode;
     if (mode === 'ask') setMic(true);
-    if (IOS && tts.busy || PRIME && Date.now() - micMem.lastEnd < RECENT) micPrime(s); else micOpen(s);
+    if (own()) { if (tts.busy) micPrime(s); else micOpen(s); }
+    else if (IOS && tts.busy || PRIME && Date.now() - micMem.lastEnd < RECENT) micPrime(s); else micOpen(s);
     return true;
   }
   function micPrime(s) {
@@ -1982,13 +1990,13 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
   function micOpen(s) {
     if (hold.media) { try { hold.media.pause(); } catch (e) { } }      /* 무음 재생이 마이크를 막지 않게 */
     let r;
-    try { r = new SR(); } catch (e) { micNote(s, String(e && e.name)); micEnd(s, 'no-start'); return; }
+    try { r = own() ? new EAR.SR() : new SR(); } catch (e) { micNote(s, String(e && e.name)); micEnd(s, 'no-start'); return; }
     r.lang = 'ko-KR'; r.maxAlternatives = 1; r.interimResults = true;
-    r.continuous = !IOS && s.mode !== 'ask';
+    r.continuous = (!IOS || r.own) && s.mode !== 'ask';
     s.r = r; s.phase = 'open';
     const on = (k, f) => { r['on' + k] = e => { if (ses !== s) return; micNote(s, k); if (f) f(e); }; };
     /* 듣는 중인데 아무 소리도 안 들어오면 다시 만든다 */
-    const watch = ms => { clearTimeout(s.wd); if (ms) s.wd = setTimeout(() => micEnd(s, 'deaf', true), ms); };
+    const watch = ms => { clearTimeout(s.wd); if (ms && !r.own) s.wd = setTimeout(() => micEnd(s, 'deaf', true), ms); };
     const quiet = () => watch(s.mode === 'ask' ? (PRIME ? 7000 : 15000) : IOS ? (s.mode === 'alarm' ? 14000 : 25000) : 0);
     on('start', () => { quiet(); if (s.h.open) s.h.open(); });
     on('audiostart', () => { if (!micMem.ok) { micMem.ok = true; saveMic(); } });
@@ -2015,7 +2023,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
       if (ses === s) micEnd(s, s.done ? 'ok' : s.err || 'no-speech');
     });
     /* 허용을 묻는 창이 떠 있을 수 있으니 처음에는 오래 기다린다 */
-    s.wd = setTimeout(() => micEnd(s, 'no-start', true), micMem.ok ? 6000 : 45000);
+    s.wd = setTimeout(() => micEnd(s, 'no-start', true), micMem.ok && !r.own ? 6000 : 45000);
     try { r.start(); } catch (e) { micNote(s, String(e && e.name)); micEnd(s, 'no-start', true); }
   }
   function micGot(s, text) {
@@ -2030,13 +2038,16 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
   /* 안 되는 이유와 지금 할 수 있는 일 */
   function micWhy(code) {
     const app = IOS && HOMEAPP;
-    if (!SR || code === 'none') return ['이 브라우저에는 음성인식이 없어요', IOS ? '사파리에서 열면 쓸 수 있어요.' : '크롬이나 사파리에서 열면 쓸 수 있어요.'];
+    if (!canHear() || code === 'none') return ['이 브라우저에는 음성인식이 없어요', IOS ? '사파리에서 열면 쓸 수 있어요.' : '크롬이나 사파리에서 열면 쓸 수 있어요.'];
     switch (code) {
       case 'service-not-allowed': return app ? ['홈 화면 앱에서 음성인식이 막혔어요', '아이폰이 홈 화면 앱에 음성인식을 열어 주지 않았어요. 아래 방법은 바로 쓸 수 있어요.']
         : ['음성인식이 꺼져 있어요', IOS ? '아이폰 설정에서 Siri와, 일반 > 키보드의 받아쓰기가 켜져 있는지 봐 주세요.' : '브라우저 설정에서 음성인식을 허용해 주세요.'];
       case 'not-allowed': return ['마이크가 허용되지 않았어요', app ? '다시 듣기를 누르고, 물어보는 창이 뜨면 허용을 눌러 주세요.' : IOS ? '사파리의 페이지 메뉴에서 이 웹사이트의 마이크를 허용으로 바꿔 주세요.' : '주소 옆 사이트 설정에서 마이크를 허용해 주세요.'];
       case 'network': return ['음성인식 서버에 연결되지 않았어요', '인터넷이 되는지 보고 다시 눌러 주세요.'];
       case 'audio-capture': return ['마이크를 열지 못했어요', '통화나 녹음처럼 마이크를 쓰는 앱을 닫고 다시 눌러 주세요.'];
+      case 'ear-broken': return ['듣기 준비가 안 됐어요', '앱을 완전히 닫았다가 다시 열어 주세요. 그래도 안 되면 설정에서 듣기 파일을 지우고 다시 받아 주세요.'];
+      case 'ear-heavy': return ['듣기를 여는 도중 앱이 닫혔어요', '휴대폰 메모리가 모자랐을 수 있어요. 다른 앱을 닫고 다시 듣기를 눌러 주세요. 계속 그러면 키보드로 말하는 쪽이 편해요.'];
+      case 'ear-slow': return ['듣기 준비가 오래 걸려요', '조금 뒤에 다시 눌러 주세요.'];
       case 'no-speech': return ['말소리를 못 들었어요', '마이크를 누르고 바로 말해 주세요.'];
       case 'language-not-supported': return ['한국어 음성인식을 쓸 수 없어요', '기기 설정에서 한국어 받아쓰기를 켜 주세요.'];
       default: return ['마이크 소리가 안 들어와요', IOS ? '아이폰이 마이크를 놓아주지 않을 때가 있어요. 앱을 완전히 닫고 1분쯤 뒤에 다시 열면 대개 돌아와요.' : '다른 탭이나 앱이 마이크를 쓰고 있지 않은지 봐 주세요.'];
@@ -2045,14 +2056,86 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
   function micHelp(code) {
     const w = code ? micWhy(code) : ['마이크 확인', micMem.diag ? '마지막으로 안 됐을 때의 기록이에요.' : '아직 안 된 적이 없어요.'];
     openBox(w[0], '<p class="mhp">' + w[1] + '</p><div class="mhb">' +
-      '<button class="btn primary" id="mhKey">키보드로 말하기</button>' +
-      (IOS && HOMEAPP ? '<a class="btn" id="mhSaf" href="x-safari-' + esc(location.origin + location.pathname) + '?mic=1' + packHash() + '">사파리에서 말하기</a>' : '') +
-      (SR ? '<button class="btn" id="mhTry">다시 듣기</button>' : '') + '</div>' +
-      (IOS && HOMEAPP ? '<p class="hint">사파리에는 따로 저장돼요. 열 때 여기 있는 타이머와 기록을 가져갈 수 있어요.</p>' : '') +
+      (earOffer() ? '<button class="btn primary" id="mhEar">앱이 직접 듣게 하기</button>' : '') +
+      '<button class="btn' + (earOffer() ? '' : ' primary') + '" id="mhKey">키보드로 말하기</button>' +
+      (IOS && HOMEAPP && !own() ? '<a class="btn" id="mhSaf" href="x-safari-' + esc(location.origin + location.pathname) + '?mic=1' + packHash() + '">사파리에서 말하기</a>' : '') +
+      (canHear() ? '<button class="btn" id="mhTry">다시 듣기</button>' : '') + '</div>' +
+      (earOffer() ? '<p class="hint">직접 듣기는 ' + EAR.mb + 'MB를 한 번만 받아요.</p>' : '') +
+      (IOS && HOMEAPP && !own() ? '<p class="hint">사파리에는 따로 저장돼요. 열 때 여기 있는 타이머와 기록을 가져갈 수 있어요.</p>' : '') +
       (micMem.diag ? '<p class="mhd">' + esc(micMem.diag) + '</p>' : ''));
     $('#mhKey').onclick = () => { closeBox(); talkByKeys(); };
+    if ($('#mhEar')) $('#mhEar').onclick = () => earGet();
     if ($('#mhTry')) $('#mhTry').onclick = () => { closeBox(); micMem.blocked = 0; micMem.lastEnd = 0; saveMic(); askListen(); };
   }
+  /* ── 앱이 직접 듣기 ─────────────────────────────────
+     아이폰 홈 화면 앱처럼 음성인식이 안 열리는 곳에서, 한국어 인식기를 한 번 받아 휴대폰 안에서 알아듣는다. */
+  function earOffer() { return EAR.can && !own(); }
+  function earAsk() {
+    openBox('앱이 직접 듣게 할까요?', '<p class="mhp">아이폰은 홈 화면 앱에 음성인식을 잘 열어 주지 않아요. 듣는 데 필요한 파일을 한 번 받아 두면 이 앱에서 바로 말할 수 있어요.</p>' +
+      '<div class="mhb"><button class="btn primary" id="eaGo">' + (EAR.have ? '켜기' : '받기 · ' + EAR.mb + 'MB') + '</button><button class="btn" id="eaKey">키보드로 말하기</button>' +
+      (SR ? '<button class="btn" id="eaOld">그냥 말해 보기</button>' : '') + '</div>' +
+      '<p class="hint">와이파이에서 받는 게 좋아요. 목소리는 휴대폰 안에서만 알아듣고, 인터넷이 없어도 돼요.</p>');
+    $('#eaGo').onclick = () => earGet();
+    $('#eaKey').onclick = () => { closeBox(); talkByKeys(); };
+    if ($('#eaOld')) $('#eaOld').onclick = () => { closeBox(); micMem.blocked = 0; micMem.old = true; saveMic(); askListen(); };
+  }
+  function earGet() {
+    const ready = () => { micMem.blocked = 0; saveMic(); earWords(); EAR.wake(); syncEar(); };
+    if (EAR.have) { EAR.on = true; ready(); closeBox(); logLine('이제 앱이 직접 들어요 · 마이크를 눌러 말해 보세요', 'local'); return; }
+    openBox('듣기 파일을 받고 있어요', '<p class="mhp" id="egP">0 / ' + EAR.mb + 'MB</p><div class="earbar"><i id="egB"></i></div><p class="hint">창을 닫아도 계속 받아요. 앱을 닫으면 멈추고, 다음에 이어서 받아요.</p>' +
+      '<div class="mhb"><button class="btn" id="egX">그만 받기</button></div>');
+    $('#egX').onclick = () => { EAR.cancel(); closeBox(); };
+    EAR.get((f, b) => {
+      if ($('#egB')) { $('#egB').style.width = (f * 100).toFixed(1) + '%'; $('#egP').textContent = Math.round(b / 1e6) + ' / ' + EAR.mb + 'MB'; }
+      earPct = f; if ($('#earSub') && !el.sheetWrap.hidden) syncEar();
+    }).then(() => {
+      earPct = 0; ready();
+      const show = !!$('#egB') || $('#boxWrap').hidden;
+      logLine('이제 앱이 직접 들어요 · 마이크를 눌러 말해 보세요', 'local');
+      if (!show) return;
+      openBox('이제 바로 말할 수 있어요', '<p class="mhp">마이크를 누르고 “라면 4분”이라고 말해 보세요. 처음에는 마이크를 허용할지 물어봐요.</p><div class="mhb"><button class="btn primary" id="egT">말해 보기</button></div>');
+      $('#egT').onclick = () => { closeBox(); unlockAudio(); askListen(); };
+    }, e => {
+      earPct = 0; syncEar(); if (e && e.name === 'AbortError') { logLine('받기를 멈췄어요', 'local'); return; }
+      const full = e && e.name === 'QuotaExceededError';
+      openBox(full ? '저장 공간이 모자라요' : '다 받지 못했어요', '<p class="mhp">' + (full ? '휴대폰에 빈 공간을 만들고 다시 받아 주세요.' : '인터넷이 되는지 보고 다시 눌러 주세요. 받은 데까지는 남아 있어요.') + '</p><div class="mhb"><button class="btn primary" id="egR">이어서 받기</button></div>');
+      $('#egR').onclick = () => earGet();
+    });
+  }
+  let earPct = 0;
+  function syncEar() {
+    $('#earRow').hidden = !EAR.can; if (!EAR.can) return;
+    $('#tgEar').checked = own() || EAR.busy;
+    $('#earSub').textContent = EAR.busy ? '받는 중 · ' + Math.round(earPct * 100) + '%' : EAR.have ? '휴대폰 안에서 알아들어요. 인터넷이 없어도 돼요' : '홈 화면 앱에서 마이크가 안 될 때 켜요 (' + EAR.mb + 'MB)';
+    $('#earDel').hidden = !EAR.have;
+  }
+  /* 들은 후보 가운데 타이머 말로 뜻이 통하는 것을 고른다 */
+  EAR.pick = list => {
+    if (alarmActive()) { const d = list.find(isDismissish); if (d) return d; }
+    try { if (VTNLU.parse(list[0], ctx()).kind === 'nothing') return list[0]; } catch (e) { }      /* 알아들었지만 할 일이 없는 말 */
+    /* 헛기침이나 추임새 한 글자는 말로 치지 않는다 */
+    const t = list.find(fastWord) || list[0];
+    return t.length < 2 && !/[밥꺼랩차네응]/.test(t) ? '' : t;
+  };
+  function fastWord(t) { try { const k = VTNLU.parse(t, ctx()).kind; return !!LOCAL_FAST[k] && !/^(nothing|empty|help|chat)$/.test(k); } catch (e) { return false; } }
+  /* 마이크를 닫은 뒤 알람 소리 길이 멈춰 있으면 다시 연다 */
+  EAR.onclose = () => { if (AC && AC.state !== 'running' && AC.state !== 'closed') { try { AC.resume().catch(() => { }); } catch (e) { } } };
+  /* 직접 붙인 이름도 더 잘 들리게 알려 준다 */
+  function earWords() {
+    if (!own()) return;
+    const w = Object.keys(st.food || {}).concat(st.timers.map(t => t.label), st.log.slice(-60).map(h => h.l)).filter(x => x && x.length > 1 && x.length < 13);
+    EAR.words(Array.from(new Set(w)).slice(0, 80));
+  }
+  function earBoot() {
+    if (!EAR.can) return;
+    EAR.check().then(ok => {
+      if (!ok && EAR.on) { EAR.on = false; }
+      if (own()) { earWords(); setTimeout(() => { if (!document.hidden && own() && EAR.calm) EAR.wake(); }, 900); }
+    });
+    /* 인식기를 자꾸 새로 열면 아이폰 메모리가 조각난다. 내려 두어도 인식기는 두고 마이크만 놓는다 */
+    document.addEventListener('visibilitychange', () => { if (!own()) return; if (document.hidden) { if (IOS) EAR.closeMic(); } else earWords(); });
+  }
+
   /* 키보드의 받아쓰기로 말하기: 말이 멎고 뜻이 통하면 저절로 실행 */
   let keyTalk = false, keyT = 0;
   const HOLDER = el.sayInput.placeholder;
@@ -2076,7 +2159,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
   function askListen(tries) {
     const ok = micStart('ask', {
       say: tries ? '다시 말씀해 주세요' : '네, 말씀하세요', loud: true,
-      open: () => logLine('듣고 있어요', 'local'),
+      open: () => logLine(own() && EAR.state !== 'ready' ? '듣고 있어요 · 처음 한 번은 조금 늦어요' : '듣고 있어요', 'local'),
       mid: t => { logLine('“' + t.slice(-26) + '”', 'local'); },
       final: t => handleUtterance(t, 'voice'),
       end: code => {
@@ -2099,7 +2182,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
   function startAlarmListen() {
     if (ringT) return;
     if (!st.settings.autoMic) { setListenText('마이크 대기가 꺼져 있어요 · 버튼으로 꺼 주세요'); return; }
-    if (!SR) { setListenText('이 브라우저는 음성 인식이 없어요 · 버튼으로 꺼 주세요'); return; }
+    if (!canHear()) { setListenText('이 브라우저는 음성 인식이 없어요 · 버튼으로 꺼 주세요'); return; }
     lastFinal = ''; lastFinalAt = 0; alarmFast = 0;
     alarmListen();
   }
@@ -2116,6 +2199,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
       final: t => {
         if (isDismissish(t)) { micDrop(); handleUtterance(t, 'voice'); return; }
         setListenText('“' + t.slice(0, 24) + '”');
+        if (own() && !fastWord(t)) return;                   /* 울리는 동안 주변 말소리에 대꾸하지 않는다 */
         const now = Date.now();
         if (t !== lastFinal || now - lastFinalAt > 3500) { lastFinal = t; lastFinalAt = now; handleUtterance(t, 'voice'); }
       },
@@ -2198,11 +2282,13 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     cook.cooldownUntil = Date.now() + 300;               /* 짧은 추돌 방지 */
     cook.restart = setTimeout(cookListen, 320);
   }
-  function micBlocked() { return IOS && HOMEAPP && Date.now() - micMem.blocked < BLOCK_DAYS; }
+  function micBlocked() { return !own() && IOS && HOMEAPP && Date.now() - micMem.blocked < BLOCK_DAYS; }
+  /* 아이폰 홈 화면 앱에서는 안 될 것을 눌러 보게 하지 않고 먼저 물어본다 */
+  function earFirst() { return IOS && HOMEAPP && earOffer() && !micMem.old; }
   function cookStart() {
     if (cook.on) return true;
-    if (!SR || micBlocked()) {
-      micHelp(SR ? 'service-not-allowed' : 'none');
+    if (!canHear() || micBlocked() || earFirst()) {
+      if (earFirst()) earAsk(); else micHelp(canHear() ? 'service-not-allowed' : 'none');
       return false;
     }
     micDrop();
@@ -2708,8 +2794,21 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     unlockAudio();
     if (recMode === 'ask' && ses.phase !== 'closing') { micDrop(); logLine('듣기를 멈췄어요', 'local'); return; }
     if (cook.on) { logLine('요리 모드로 듣고 있어요', 'local'); micDrop(); cook.paused = false; cookListen(); return; }
-    if (micBlocked()) { talkByKeys(); return; }
+    if (EAR.busy) { earGet(); return; }
+    if (earFirst()) { earAsk(); return; }
+    if (micBlocked()) { if (earOffer()) micHelp('service-not-allowed'); else talkByKeys(); return; }
     askListen();
+  };
+  $('#tgEar').onchange = () => {
+    if (!$('#tgEar').checked) { if (EAR.busy) EAR.cancel(); micDrop(); EAR.on = false; syncEar(); return; }
+    if (EAR.have) { earGet(); return; }
+    closeSheet(); earAsk();
+  };
+  $('#earDel').onclick = () => {
+    closeSheet();
+    openBox('듣기 파일을 지울까요?', '<p class="mhp">' + EAR.mb + 'MB가 비워져요. 타이머와 기록은 그대로예요. 다시 쓰려면 새로 받아야 해요.</p><div class="mhb"><button class="btn primary" id="edY">지우기</button><button class="btn" id="edN">그대로 두기</button></div>');
+    $('#edY').onclick = () => { micDrop(); EAR.remove().then(() => { closeBox(); logLine('듣기 파일을 지웠어요', 'local'); }); };
+    $('#edN').onclick = closeBox;
   };
   $('#micInfo').onclick = () => { closeSheet(); micHelp(''); };
 
@@ -2787,7 +2886,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
     el.tgVoice.checked = !!st.settings.voice;
     el.tgWake.checked = !!st.settings.wake;
     el.tgNotify.checked = !!st.settings.notify;
-    el.tgMic.checked = !!st.settings.autoMic;
+    el.tgMic.checked = !!st.settings.autoMic; syncEar();
     el.setDot.classList.toggle('on', !llmOn());
     el.keySave.textContent = '저장';
     el.keySave.classList.remove('danger');
@@ -2911,6 +3010,7 @@ html.light .tcard.done{background:#FFF3DC;border-color:#E6C784}
       }
     } catch (e) { }
 
+    earBoot();
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(syncPills).catch(() => { });

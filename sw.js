@@ -4,14 +4,19 @@
    - 나머지 같은 출처 파일은 캐시 우선
    - LLM API(다른 출처) 요청은 건드리지 않고 그대로 통과
    버전 키를 올리면 이전 캐시는 activate에서 지운다. */
-const VERSION = 'voice-timer-v16';
+const VERSION = 'voice-timer-v17';
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&display=swap';
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 const SHELL = [
   './',
   './index.html',
-  './nlu.js?v=2.2.2',
-  './llm.js?v=2.2.2',
+  './nlu.js?v=2.3.0',
+  './llm.js?v=2.3.0',
+  './ear/ear.js?v=2.3.0',
+  './ear/worker.js?v=2.3.0',
+  './ear/core.js?v=2.3.0',
+  './ear/words.js?v=2.3.0',
+  './ear/ort.mjs?v=2.3.0',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -67,6 +72,9 @@ async function handle(request) {
   }
 
   if (url.origin !== self.location.origin) return fetch(request);
+
+  /* 듣기 파일(91MB)은 앱이 따로 저장하고 관리한다: 버전이 올라도 다시 받지 않게 여기서는 담지 않는다 */
+  if (url.pathname.indexOf('/ear/m1/') >= 0) return fetch(request);
 
   const isDoc = request.mode === 'navigate' ||
     (request.headers.get('accept') || '').includes('text/html');
