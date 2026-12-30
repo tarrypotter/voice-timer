@@ -158,6 +158,30 @@ c2('뒤에 깨워줘', '삼십분 뒤 깨워줘', {}, { kind: 'timer.start', sec
 c2('더하기는 그대로', '5분 더', { timer: 'running' }, { kind: 'timer.add', sec: 300 });
 c2('취소는 그대로', '라면 취소', { timer: 'running' }, { kind: 'timer.cancel', label: '라면' });
 
+/* v2.2 */
+const two = { timer: 'running', timers: [{ label: '파스타', status: 'running' }, { label: '라면', status: 'running' }] };
+c2('줄이기', '1분 빼줘', two, { kind: 'timer.sub', sec: 60, label: '' });
+c2('이름 줄이기', '파스타 1분 줄여줘', two, { kind: 'timer.sub', sec: 60, label: '파스타' });
+c2('빨래 빼기는 타이머', '10분 뒤 빨래 빼줘', two, { kind: 'timer.start', sec: 600, label: '빨래 빼기' });
+c2('바꾸기', '파스타 5분으로 바꿔', two, { kind: 'timer.set', sec: 300, label: '파스타' });
+c2('다 멈춰', '다 멈춰', two, { kind: 'timer.pauseAll' });
+c2('다 이어서', '모두 이어서', two, { kind: 'timer.resumeAll' });
+c2('다시는 전부가 아님', '다시 시작', { timer: 'paused', timers: [{ label: '', status: 'paused' }] }, { kind: 'timer.resume' });
+c2('처음부터', '처음부터 다시', two, { kind: 'timer.restart' });
+c2('순서로 취소', '두 번째 취소', two, { kind: 'timer.cancel' });
+c2('라면 꺼', '라면 꺼', two, { kind: 'timer.cancel', label: '라면' });
+c2('언제 끝나', '파스타 언제 끝나', two, { kind: 'timer.status', label: '파스타' });
+c2('방금 것', '아까 그거 다시', {}, { kind: 'timer.repeat' });
+c2('되돌리기', '되돌려', {}, { kind: 'undo' });
+c2('이름 바꾸기', '타이머 이름 빨래로 바꿔', two, { kind: 'timer.rename' });
+c2('군말', '3분만 재줘', {}, { kind: 'timer.start', sec: 180, label: '' });
+c2('뒤에 할 일', '10분 뒤 빨래 꺼내기', {}, { kind: 'timer.start', sec: 600, label: '빨래 꺼내기' });
+c2('반시간', '반시간', {}, { kind: 'timer.start', sec: 1800, label: '' });
+c2('소리', '소리 꺼줘', {}, { kind: 'ui.voice' });
+c2('화면', '화면 밝게', {}, { kind: 'ui.theme' });
+c2('기록', '기록 보여줘', {}, { kind: 'ui.log' });
+c2('랩은 랩', '기록해', { stopwatch: 'running' }, { kind: 'stopwatch.lap' });
+
 const summary = `${pass} passed, ${fail} failed`;
 if (typeof console !== 'undefined') console.log(summary);
 if (fail && typeof console !== 'undefined') console.log(JSON.stringify(fails, null, 2));

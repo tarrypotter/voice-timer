@@ -184,7 +184,9 @@
 
   function extractLabel(s, parts) {
     let t = String(s || '');
-    (parts || []).forEach(p => { if (p.src) t = t.split(p.src).join(''); });
+    /* 시간 바로 뒤에 붙는 군말은 이름이 아니다: 3분'만 재'줘, 10분 '뒤' 빨래 */
+    (parts || []).forEach(p => { if (p.src) t = t.split(p.src).join('\u0001'); });
+    t = t.replace(/\u0001+(?:만|뒤에?|후에?|있다가|이따가|지나면|짜리)?/g, '').replace(/(?:재|불러|말해|울려|틀어)(?:줘|줄래|주라)?$/, '');
     t = t.replace(/스톱워치|스탑워치|초시계/g, '');
     LABEL_STOP.forEach(w => { t = t.split(w).join(''); });
     t = t.replace(/[0-9.]+/g, '');
@@ -207,7 +209,7 @@
     }
 
     const dur = extractDuration(s);
-    const label = extractLabel(s, dur.parts);
+    const label = extractLabel(s.replace(/반시간/g, ''), dur.parts);
     const timerAlive = C.timer === 'running' || C.timer === 'paused';
     const swAlive = C.stopwatch === 'running' || C.stopwatch === 'paused';
 
@@ -299,7 +301,7 @@
       return res('timer.cancel', { raw: raw, label: label, say: '타이머를 취소했어요', log: '타이머 취소' + (label ? ' · ' + label : '') });
     }
     if (RE.reset.test(s) && (hasTimerWord || timerAlive)) {
-      return res('timer.reset', { raw: raw, say: '타이머를 처음으로 되돌렸어요', log: '타이머 리셋' });
+      return res('timer.reset', { raw: raw, say: '타이머를 모두 지웠어요', log: '타이머 모두 지움' });
     }
     if (RE.pause.test(s) && (hasTimerWord || timerAlive || label)) {
       return res('timer.pause', { raw: raw, label: label, say: label ? label + ' 타이머를 멈췄어요' : '타이머를 멈췄어요', log: '타이머 일시정지' + (label ? ' · ' + label : '') });
@@ -332,7 +334,7 @@
   const DAY = { '일': 0, '월': 1, '화': 2, '수': 3, '목': 4, '금': 5, '토': 6 };
   /* 많이 하는 요리의 보통 시간(분). 직접 맞춘 시간이 있으면 그쪽을 먼저 쓴다 */
   const FOOD = {
-    '컵라면': 3, '라면': 4, '짜장라면': 5, '비빔면': 3, '우동': 4, '소면': 3, '국수': 3, '칼국수': 6, '파스타': 8, '스파게티': 8,
+    '컵라면': 3, '라면': 4, '짜파게티': 5, '너구리': 5, '불닭볶음면': 5, '불닭': 5, '떡국': 10, '미역국': 20, '된장찌개': 15, '김치찌개': 20, '카레': 20, '계란프라이': 3, '달걀프라이': 3, '닭가슴살': 15, '수육': 50, '짜장라면': 5, '비빔면': 3, '우동': 4, '소면': 3, '국수': 3, '칼국수': 6, '파스타': 8, '스파게티': 8,
     '계란반숙': 6, '반숙계란': 6, '반숙': 6, '계란완숙': 10, '완숙계란': 10, '완숙': 10, '삶은계란': 9, '계란': 8, '달걀': 8, '계란찜': 12,
     '만두': 8, '물만두': 4, '군만두': 8, '찐만두': 12, '떡볶이': 8, '어묵탕': 10, '냉동밥': 3, '햇반': 2, '즉석밥': 2, '뜸들이기': 10, '뜸': 10, '냄비밥': 15,
     '고구마': 40, '감자': 25, '옥수수': 20, '브로콜리': 2, '시금치': 1, '콩나물': 5, '두부': 5, '냉동피자': 12, '피자': 12, '치킨너겟': 10, '감자튀김': 15,
@@ -462,9 +464,20 @@
     return key ? { name: key, ms: FOOD[key] * 60000 } : null;
   }
 
+  /* 도는 타이머를 가리키는 말이면 그 타이머의 이름을 그대로 쓰고, 군말만 남았으면 비운다 */
+  function tidy(r, text, C) {
+    if (!/^timer\.(?:pause|resume|cancel|add|status|warn)$|^alarm\.snooze$/.test(r.kind)) return r;
+    const s = normalize(text), who = named(s, C), old = r.label || '';
+    let l = who;
+    if (!who && old) l = normalize(old).replace(/꺼|끄|그만|잠깐만?|잠시만?|전부|모두|처음부터|응|알았어|알겠어|이제|지금|제발|빨리|만더|더잘게?|더자?|자자?|잘게|있을게|하던거|아까|방금|그거|거$|^다$/g, '').replace(/^만|만$/g, '');
+    if (l.length < 2 && l !== who) l = '';
+    if (l !== old) { ['say', 'log'].forEach(k => { if (r[k] && old) r[k] = r[k].split(old + ' ').join(l ? l + ' ' : '').split(' · ' + old).join(l ? ' · ' + l : ''); }); r.label = l; }
+    return r;
+  }
+
   /* 이름은 붙여 읽지만 보여 줄 때는 말한 그대로 띄운다: 물마시기 → 물 마시기 */
   function parse(text, ctx) {
-    const r = parseSpaced(text, ctx), raw = String(text == null ? '' : text);
+    const r = tidy(parseSpaced(text, ctx), text, ctx || {}), raw = String(text == null ? '' : text);
     if (!/\s/.test(raw)) return r;
     const back = l => {
       if (!l || l.length < 2) return l;
@@ -475,7 +488,52 @@
     if (r.label) swap(r, 'label');
     (r.items || []).forEach(i => swap(i, 'label'));
     if (r.kind === 'routine.custom') r.steps.forEach(i => swap(i, 'n'));
+    if (r.kind === 'timer.start' && /[가-힣]{2,} ?(?:빼|널|꺼내)$/.test(r.label)) { const a = r.label; r.label = a + '기'; ['say', 'log'].forEach(k => { if (r[k]) r[k] = r[k].split(a).join(r.label); }); }   /* 빨래 빼줘 → 빨래 빼기 */
     return r;
+  }
+
+  /* 도는 타이머 가운데 문장에 이름이 나온 것. 가장 긴 이름을 고른다 */
+  function named(s, C) {
+    return (C.timers || []).map(t => t.label || '').filter(l => l && s.indexOf(normalize(l)) >= 0).sort((a, b) => b.length - a.length)[0] || '';
+  }
+  const NTH = [/첫(?:번)?째|1번째|일번째/, /두번째|둘째|2번째/, /세번째|셋째|3번째/, /네번째|넷째|4번째/, /다섯번?째|5번째/, /여섯번?째|6번째/];
+  /* v2.2: 줄이기, 바꾸기, 처음부터, 전부 멈추기, 몇 번째, 방금 것 다시, 화면 명령 */
+  function extra(s, raw, C) {
+    const alive = C.timer === 'running' || C.timer === 'paused', who = named(s, C), dur = extractDuration(s), ko = dur.ms ? fmtKo(dur.ms) : '', pre = who ? who + ' ' : '';
+    const R = (k, o) => res(k, Object.assign({ raw: raw, label: who, say: '', log: '' }, o));
+    if (/^(?:취소한거|방금(?:그)?거|방금취소한거|지운거)?(?:되돌려|되살려|살려|취소취소|원래대로|복구)/.test(s)) return R('undo', { log: '되돌리기' });
+    if (alive && !C.alarm && !/알람|마다/.test(s)) {
+      if (/뭐(?:가|를)?(?:돌아가|돌고|재고)/.test(s)) return R('timer.status', { log: '남은 시간 확인' });
+      if (dur.ms && /(?:분|초|시간|반)(?:만|씩|을|정도)?(?:빼|줄여|줄이|덜어|당겨)/.test(s)) return R('timer.sub', { durationMs: dur.ms, say: pre + ko + ' 줄였어요', log: pre + '-' + fmtClock(dur.ms) });
+      if (dur.ms && /(?:분|초|시간|반)(?:으로|로)?(?:바꿔|바꾸|변경|고쳐|수정)/.test(s)) return R('timer.set', { durationMs: dur.ms, say: pre + ko + '으로 바꿨어요', log: pre + fmtClock(dur.ms) + '으로 바꿈' });
+      const nm = /(?:이름(?:을|은)?)(.{1,10}?)(?:으로|로)(?:바꿔|바꾸|변경|해|고쳐)/.exec(s) || /(?:이름)(.{1,10}?)(?:이라고|라고)(?:해|바꿔|불러)/.exec(s);
+      if (nm) return R('timer.rename', { name: nm[1], say: nm[1] + ' 타이머로 부를게요', log: '이름 · ' + nm[1] });
+      const all = /^(?:타이머)?(?:다|모두|전부|싹)(?!되|른|음|시)/.test(s);
+      if (!dur.ms && all && RE.pause.test(s)) return R('timer.pauseAll', { say: '모두 멈췄어요', log: '모두 일시정지' });
+      if (!dur.ms && all && RE.resume.test(s)) return R('timer.resumeAll', { say: '모두 이어갈게요', log: '모두 재개' });
+      const stopped = (C.timers || []).some(t => t.status === 'paused' && (!who || t.label === who));
+      if (!dur.ms && (/처음부터|처음으로/.test(s) || /다시(?:시작|해|맞춰|켜|$)/.test(s) && !/아까|방금|지난|그거/.test(s) && !stopped && (who || /^(?:타이머)?다시/.test(s)))) return R('timer.restart', { say: pre + '처음부터 다시 시작할게요', log: pre + '처음부터 다시' });
+      const nth = NTH.findIndex(x => x.test(s)), edge = /(?:제일|가장)(?:짧|빨리|먼저)|먼저끝나/.test(s) ? 'min' : /(?:제일|가장)(?:긴|길|늦)/.test(s) ? 'max' : '';
+      if ((nth >= 0 || edge) && !dur.ms) {
+        const k = RE.cancel.test(s) ? 'timer.cancel' : RE.pause.test(s) ? 'timer.pause' : RE.resume.test(s) ? 'timer.resume' : RE.status.test(s) ? 'timer.status' : '';
+        if (k) return R(k, { nth: nth, edge: edge, log: { 'timer.cancel': '타이머 취소', 'timer.pause': '타이머 일시정지', 'timer.resume': '타이머 재개', 'timer.status': '남은 시간 확인' }[k] });
+      }
+    }
+    if (dur.ms || extractClock(s)) return null;
+    if (/(?:아까|방금|지난번|이전|마지막).{0,6}(?:다시|또|한번더|그대로)|^(?:한번더|또해줘|똑같이|같은걸로)/.test(s)) return R('timer.repeat', { log: '방금 것 다시' });
+    if (C.alarm) return null;
+    if (/^랩(?:타임)?$|^구간(?:기록)?$/.test(s)) return R('stopwatch.lap', { say: '구간 기록했어요', log: '스톱워치 구간 기록' });
+    if (/음소거|(?:소리|음성|목소리|말)(?:은|을|좀)?(?:꺼|끄|줄여)|말하지마|조용히/.test(s)) return R('ui.voice', { on: false, log: '음성 피드백 끔' });
+    if (/(?:소리|음성|목소리)(?:은|을|좀|다시)?(?:켜|틀)|말로알려/.test(s)) return R('ui.voice', { on: true, say: '이제 말로도 알려 드릴게요', log: '음성 피드백 켬' });
+    if (/(?:화면|테마|배경).{0,3}밝|밝은(?:화면|테마|모드)|밝게|라이트모드/.test(s)) return R('ui.theme', { theme: 'light', log: '밝은 화면' });
+    if (/(?:화면|테마|배경).{0,3}(?:어둡|어두|검)|어두운(?:화면|테마|모드)|어둡게|다크모드/.test(s)) return R('ui.theme', { theme: 'dark', log: '어두운 화면' });
+    if (/탁상시계|시계(?:모드|화면|보여|켜|틀)/.test(s) && !/초시계/.test(s)) return R('ui.desk', { log: '탁상시계' });
+    if (/(?:기록|통계)(?:은|을|좀|화면)?(?:보여|열어|볼래|보자|확인)|^(?:기록|통계)$/.test(s) && C.stopwatch !== 'running') return R('ui.log', { log: '기록' });
+    if (/^설정(?:창|화면)?(?:을|좀)?(?:열|보여|켜|$)/.test(s)) return R('ui.settings', { log: '설정' });
+    if (/^(?:도와|도움)/.test(s)) return res('help', { raw: raw, say: '라면 4분, 내일 7시에 깨워줘처럼 말해 보세요', log: '도움말' });
+    if (/^(?:정말|진짜)?(?:고마워|고맙|감사|땡큐|잘했|수고)/.test(s)) return R('chat', { say: '천만에요', log: '천만에요' });
+    if (/^(?:안녕|하이|헬로|반가)/.test(s)) return R('chat', { say: '안녕하세요. 무엇을 재 드릴까요?', log: '안녕하세요' });
+    return null;
   }
 
   function parseSpaced(text, ctx) {
@@ -484,8 +542,11 @@
     const core = () => parseCore(text, ctx);
     if (!s || C.alarm && isDismiss(s) || RE.cookStop.test(s) || RE.cookStart.test(s) || RE.stopwatchWord.test(s)) return core();
 
+    const more = extra(s, raw, C);
+    if (more) return more;
+
     /* 전부 취소 */
-    if ((C.timer === 'running' || C.timer === 'paused') && RE.cancel.test(s) && /^(?:타이머)?(?:싹)?(?:다|모두|전부|싹)(?!되|른)/.test(s) && !/알람/.test(s)) return res('timer.reset', { raw: raw, say: '타이머를 모두 취소했어요', log: '타이머 모두 취소' });
+    if ((C.timer === 'running' || C.timer === 'paused') && RE.cancel.test(s) && /^(?:타이머)?(?:싹)?(?:다|모두|전부|싹)(?!되|른|시)/.test(s) && !/알람/.test(s)) return res('timer.reset', { raw: raw, say: '타이머를 모두 취소했어요', log: '타이머 모두 취소' });
 
     /* 지금 몇 시, 며칠 */
     if (/(?:지금|현재)?몇시(?:야|지|에요|예요|니|인가|$|알려|인지)/.test(s) && !/알람|깨/.test(s)) return res('now.time', { raw: raw, log: '지금 시각' });
