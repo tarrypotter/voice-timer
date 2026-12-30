@@ -52,7 +52,7 @@
   /* 휴대폰이 저장 공간을 비웠을 수도 있어 켤 때마다 본다 */
   async function check() {
     if (!mem.have) return false;
-    try { const box = await caches.open(BOX), k = await box.keys(); if (FILES.every(f => k.some(q => q.url.endsWith('/ear/m1/' + f[0])))) return true; } catch (e) { return mem.have; }
+    try { const box = await caches.open(BOX), k = await box.keys(); if (FILES.every(f => { const u = new URL(BASE + f[0], location.href).href; return k.some(q => q.url === u); })) return true; } catch (e) { return mem.have; }
     mem.have = false; keep(); return false;
   }
   async function remove() { cancel(); sleep(); mem.have = mem.on = false; keep(); try { await caches.delete(BOX); } catch (e) { } }
